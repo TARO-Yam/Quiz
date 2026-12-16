@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クイズ道場</title>
+<meta name="claude:search" content="ジャンルとレベルを選んで4択と○×のクイズに挑戦する学習アプリ。正解数と正答率に応じてジャンルごとに10級から段位・名人まで昇級・昇段し、成績画面でジャンル別の正答率や次の段位までの条件を確認できる。藍色と朱色の道場風デザインのクイズゲーム、検定・段位制トレーニング。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f4fa,#10132a);--card:light-dark(#fff,#1b2044);--ink:light-dark(#151a33,#eef0fb);--sub:light-dark(#5a6182,#a9afd2);--line:light-dark(#dfe2f0,#2e3566);--ai:#2b3a8c;--ai2:light-dark(#2b3a8c,#7d8cff);--shu:#e8462a;--ki:#ffd23f;--ok:#1f9d6b;--ng:#d8342a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;font-weight:500;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ki);outline-offset:2px}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:900}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ai);color:#fff}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap}
+.logo{font-size:22px;font-weight:900;letter-spacing:.04em;margin-right:auto;display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;padding:0}
+.logo b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--shu);font-size:18px}
+nav button{background:transparent;border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 16px;min-height:44px}
+nav button[aria-current=true]{background:#fff;color:var(--ai);border-color:#fff}
+.view{display:flex;background:rgba(255,255,255,.12);border-radius:999px;padding:3px}
+.view button{background:none;border:0;color:#d7dcff;border-radius:999px;padding:0 12px;min-height:38px;font-size:14px;font-weight:700}
+.view button[aria-pressed=true]{background:var(--shu);color:#fff}
+</style>
+<header><div class="wrap">
+  <button class="logo" data-go="home"><b>問</b><span>クイズ道場</span></button>
+  <nav><button data-go="home" aria-current="true">稽古</button> <button data-go="stats">成績<span class="lg">・段位</span></button></nav>
+  <div class="view" role="group" aria-label="表示の切り替え"><button data-view="auto">自動</button><button data-view="pc">PC</button><button data-view="sp">スマホ</button></div>
+</div></header>
+
+<!-- HOME -->
+<style>
+.hero{background:var(--ai);color:#fff;padding:20px 0 64px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(32px,6vw,50px)}
+.hero p{margin:10px 0 0;color:#d7dcff;max-width:34em}
+.badge{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.08);border-radius:20px;padding:16px}
+.seal{flex:none;width:96px;height:96px;border-radius:50%;background:var(--ki);color:#1b1b1b;display:grid;place-items:center;font-size:24px;font-weight:900;box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 8px var(--ki)}
+.seal.dan{background:var(--shu);color:#fff;box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 8px var(--shu)}
+.badge small{display:block;color:#d7dcff;font-size:13px}
+.badge strong{font-size:20px}
+.bar{height:10px;border-radius:99px;background:rgba(127,127,160,.25);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ki);border-radius:99px;transition:width .5s}
+.setup{background:var(--card);border-radius:22px;padding:22px;margin-top:-44px;box-shadow:0 10px 30px rgba(20,26,70,.12)}
+.setup h2{font-size:15px;color:var(--sub);margin:18px 0 8px;font-weight:700}
+.setup h2:first-child{margin-top:0}
+.genres{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gc{display:flex;align-items:center;gap:10px;text-align:left;background:var(--bg);border:2px solid transparent;border-radius:14px;padding:10px;min-height:64px}
+.gc .k{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px}
+.gc span{display:block;font-weight:700;line-height:1.3}
+.gc small{color:var(--sub);font-size:13px}
+.gc[aria-pressed=true]{border-color:var(--ai2);background:color-mix(in srgb,var(--ai2) 10%,var(--card))}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--bg);border:2px solid transparent;border-radius:12px;padding:8px 16px;min-height:44px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ai2);color:#fff}
+:root[data-theme=dark] .seg button[aria-pressed=true]{color:#10132a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{color:#10132a}}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px 24px;margin-top:18px}
+.go{display:block;width:100%;margin-top:24px;background:var(--shu);color:#fff;border:0;border-radius:16px;padding:16px;font-size:20px;font-weight:900;min-height:60px}
+.go:hover{filter:brightness(1.07)}
+.msg{color:var(--ng);font-weight:700;margin:10px 0 0;min-height:1em}
+.pool{color:var(--sub);font-size:14px;margin:8px 0 0}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="home">
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1>一問ずつ、<br>段位を上げよう。</h1>
+      <p>ジャンルとレベルを選んで4択・○×に挑戦。正解するとジャンルごとに稽古ポイントがたまり、10級から段位、そして名人へ昇格します。</p>
+    </div>
+    <div class="badge"><div class="seal" id="hSeal">10級</div><div style="flex:1"><small>総合段位</small><strong id="hRank">10級</strong><div class="bar"><i id="hBar" style="width:0"></i></div><small id="hNext"></small></div></div>
+  </div></section>
+  <div class="wrap">
+    <div class="setup">
+      <h2>ジャンル</h2>
+      <div class="genres" id="genres"></div>
+      <div class="opts">
+        <div><h2>レベル</h2><div class="seg" data-k="lv">
+          <button data-v="1">初級</button><button data-v="2">中級</button><button data-v="3">上級</button><button data-v="0">ミックス</button></div></div>
+        <div><h2>回答形式</h2><div class="seg" data-k="fmt">
+          <button data-v="all">両方</button><button data-v="c">4択のみ</button><button data-v="tf">○×のみ</button></div></div>
+        <div><h2>問題数</h2><div class="seg" data-k="n">
+          <button data-v="5">5問</button><button data-v="10">10問</button><button data-v="20">20問</button></div></div>
+        <div><h2>制限時間<span class="lg">（1問）</span></h2><div class="seg" data-k="tm">
+          <button data-v="0">なし</button><button data-v="20">20秒</button><button data-v="10">10秒</button></div></div>
+      </div>
+      <p class="pool" id="pool"></p>
+      <button class="go" id="start">稽古をはじめる</button>
+      <p class="msg" id="msg"></p>
+    </div>
+    <p class="pool foot" style="margin:14px 0 40px">ポイント：初級1・中級2・上級3（正解1問あたり）。段位は正答率と上級の正解数も条件です。出題は「まだ出ていない問題」が優先され、同じ条件の問題をひと通り出し終えるまで同じ問題は出ません。成績はこのブラウザに保存されます。</p>
+  </div>
+</main>
+
+<!-- QUIZ -->
+<style>
+#quiz{padding:24px 0 48px}
+.qtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--sub)}
+.tag{background:var(--card);border-radius:99px;padding:3px 12px;font-weight:700;color:var(--ink)}
+.prog{margin-left:auto;font-weight:700}
+.dots{display:flex;gap:4px;margin:12px 0}
+.dots i{flex:1;height:6px;border-radius:9px;background:var(--line)}
+.dots i.ok{background:var(--ok)}.dots i.ng{background:var(--ng)}.dots i.now{background:var(--ai2)}
+.qcard{background:var(--card);border-radius:22px;padding:26px 22px;box-shadow:0 10px 30px rgba(20,26,70,.08)}
+.qcard h2{font-size:clamp(21px,3.6vw,28px);line-height:1.45;font-weight:700}
+.timer{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:18px}
+.timer i{display:block;height:100%;background:var(--shu);width:100%}
+.ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.ch button{display:flex;align-items:center;gap:12px;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:14px;min-height:64px;font-size:17px;font-weight:700}
+.ch button:hover:not(:disabled){border-color:var(--ai2)}
+.ch b{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--ai2);color:#fff;font-size:15px}
+.tf{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.tf button{border:0;border-radius:20px;min-height:120px;font-size:64px;font-weight:900;color:#fff;line-height:1}
+.tf .o{background:#e2463a}.tf .x{background:#2f6fdb}
+.ch button.ok,.tf button.ok{outline:4px solid var(--ok);outline-offset:2px}
+.ch button.ok{background:color-mix(in srgb,var(--ok) 16%,var(--card));border-color:var(--ok)}
+.ch button.ng{background:color-mix(in srgb,var(--ng) 14%,var(--card));border-color:var(--ng)}
+.tf button.dim,.ch button.dim{opacity:.4}
+.fb{margin-top:18px;border-radius:16px;padding:16px 18px;background:var(--bg)}
+.fb h3{font-size:22px;display:flex;align-items:center;gap:10px}
+.fb.ok h3{color:var(--ok)}.fb.ng h3{color:var(--ng)}
+.fb p{margin:8px 0 0}
+.next{margin-top:16px;width:100%;background:var(--ai2);color:#fff;border:0;border-radius:14px;min-height:54px;font-size:18px;font-weight:900}
+:root[data-theme=dark] .next{color:#10132a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .next{color:#10132a}}
+.quit{background:none;border:0;color:var(--sub);text-decoration:underline;min-height:44px;margin-top:8px}
+.keys{font-size:13px;color:var(--sub);margin:10px 0 0}
+@media(max-width:560px){.ch{grid-template-columns:minmax(0,1fr)}.tf button{min-height:96px;font-size:52px}}
+</style>
+<main id="quiz" hidden><div class="wrap">
+  <div class="qtop"><span class="tag" id="qG"></span><span class="tag" id="qL"></span><span class="tag" id="qT"></span><span class="prog" id="qP"></span></div>
+  <div class="dots" id="dots"></div>
+  <div class="qcard">
+    <div class="timer" id="timer"><i id="tbar"></i></div>
+    <h2 id="qQ"></h2>
+    <div id="qA"></div>
+    <div id="fb"></div>
+  </div>
+  <p class="keys">キーボード：4択は 1〜4、○×は O / X、次へは Enter</p>
+  <button class="quit" id="quit">稽古を中断してホームへ</button>
+</div></main>
+
+<!-- RESULT -->
+<style>
+#result{padding:28px 0 48px}
+.rhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;background:var(--ai);color:#fff;border-radius:22px;padding:24px}
+.score{font-size:64px;font-weight:900;line-height:1}
+.score small{font-size:24px}
+.rhead p{margin:6px 0 0;color:#d7dcff}
+.up{margin-top:16px;display:grid;gap:10px}
+.up div{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px;border:3px solid var(--ki);animation:pop .5s}
+.up .seal{width:70px;height:70px;font-size:18px}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.rlist{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.rlist li{background:var(--card);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
+.rlist .m{font-weight:900;font-size:20px;line-height:1.2}
+.rlist small{color:var(--sub);display:block}
+.row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.row2 button{flex:1 1 200px;min-height:54px;border-radius:14px;border:0;font-weight:900;font-size:17px}
+.b1{background:var(--shu);color:#fff}.b2{background:var(--card);border:2px solid var(--line)!important}
+</style>
+<main id="result" hidden><div class="wrap">
+  <div class="rhead"><div class="score" id="rS"></div><div><h2 id="rT" style="font-size:28px"></h2><p id="rP"></p></div></div>
+  <div class="up" id="rUp"></div>
+  <ul class="rlist" id="rL"></ul>
+  <div class="row2"><button class="b1" id="again"><span class="lg">同じ設定で</span>もう一度</button><button class="b2" data-go="home">ホーム<span class="lg">へ</span></button><button class="b2" data-go="stats">成績<span class="lg">・段位を見る</span></button></div>
+</div></main>
+
+<!-- STATS -->
+<style>
+#stats{padding:28px 0 48px}
+#stats h2.t{font-size:clamp(28px,5vw,40px)}
+.over{display:flex;gap:18px;align-items:center;background:var(--ai);color:#fff;border-radius:22px;padding:22px;margin-top:16px;flex-wrap:wrap}
+.over .seal{width:110px;height:110px;font-size:28px}
+.over .info{flex:1 1 240px}
+.over small{color:#d7dcff}
+.gl{display:grid;gap:12px;margin-top:16px}
+.gr{background:var(--card);border-radius:18px;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.gr .k{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px}
+.gr h3{font-size:19px}
+.gr .rk{font-size:22px;font-weight:900;color:var(--ai2);text-align:right;white-space:nowrap}
+.gr .nums{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--sub);margin-top:2px}
+.gr .nums b{color:var(--ink);font-size:16px}
+.acc{grid-column:2/4}
+.acc .bar{background:var(--line)}
+.acc .bar i{background:var(--ai2)}
+.acc small{color:var(--sub);font-size:13px;display:block;margin-top:4px}
+.ladder{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ladder span{background:var(--card);border-radius:10px;padding:6px 10px;font-size:14px;border:2px solid transparent}
+.ladder span.d{color:var(--shu);font-weight:700}
+.ladder span.cur{border-color:var(--ai2)}
+.sec{font-size:20px;margin:28px 0 4px}
+.note{color:var(--sub);font-size:14px;margin:4px 0 0}
+.reset{margin-top:28px;background:none;border:2px solid var(--ng);color:var(--ng);border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:14px;overflow:hidden;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--sub);font-weight:700}
+</style>
+<main id="stats" hidden><div class="wrap">
+  <h2 class="t">成績・段位</h2>
+  <div class="over" id="over"></div>
+  <h3 class="sec">ジャンル別</h3>
+  <div class="gl" id="gl"></div>
+  <h3 class="sec">級・段位のしくみ</h3>
+  <p class="note">正解するとポイント獲得（初級1・中級2・上級3）。級はポイントだけで昇級、段位はポイントに加えて正答率と上級の正解数が必要です。総合段位は全ジャンル合計で、ポイントと上級正解数の基準が4倍になります。</p>
+  <div class="scroll" style="margin-top:12px"><table id="rtab"></table></div>
+  <button class="reset" id="reset">成績をリセット</button>
+</div></main>
+
+<!-- DIALOG -->
+<style>
+.dlg{position:fixed;inset:0;background:rgba(10,12,30,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg div{background:var(--card);border-radius:20px;padding:22px;max-width:380px;width:100%}
+.dlg p{margin:0 0 16px}
+.dlg button{min-height:48px;border-radius:12px;border:0;padding:0 18px;font-weight:700;margin-right:8px}
+</style>
+<div class="dlg" id="dlg" hidden><div><p>すべての成績と段位を消去します。よろしいですか？</p><button id="dOk" style="background:var(--ng);color:#fff">消去する</button><button id="dNo" style="background:var(--bg)">やめる</button></div></div>
+
+<!-- スマホ表示（1画面に収める） -->
+<style>
+:root[data-view=sp]{background:light-dark(#d9dcec,#080a18)}
+:root[data-view=sp] body{max-width:440px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,.18);font-size:15px}
+:root[data-view=sp] .lg,:root[data-view=sp] .foot,:root[data-view=sp] .hero p,:root[data-view=sp] .keys,:root[data-view=sp] .logo span{display:none}
+:root[data-view=sp] .wrap{padding:0 12px}
+:root[data-view=sp] header{flex:none}
+:root[data-view=sp] header .wrap{min-height:52px;gap:6px;flex-wrap:nowrap}
+:root[data-view=sp] .logo{font-size:16px;gap:6px}
+:root[data-view=sp] .logo b{width:30px;height:30px;font-size:15px}
+:root[data-view=sp] nav{display:flex;gap:4px}
+:root[data-view=sp] nav button{padding:0 10px;min-height:36px;font-size:13px}
+:root[data-view=sp] .view button{padding:0 8px;min-height:32px;font-size:12px}
+:root[data-view=sp] main:not([hidden]){flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+:root[data-view=sp] main>.wrap{width:100%}
+:root[data-view=sp] .seg button{white-space:nowrap}
+/* ホーム */
+:root[data-view=sp] .hero{padding:8px 0;flex:none}
+:root[data-view=sp] .hero .wrap{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+:root[data-view=sp] .hero h1{font-size:17px;line-height:1.3}
+:root[data-view=sp] .badge{padding:6px 10px 6px 6px;gap:8px;border-radius:14px}
+:root[data-view=sp] .badge>div:last-child{display:none}
+:root[data-view=sp] .seal{width:46px;height:46px;font-size:13px;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px var(--ki)}
+:root[data-view=sp] .seal.dan{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px var(--shu)}
+:root[data-view=sp] #home>.wrap{flex:1;display:flex;flex-direction:column;padding:0}
+:root[data-view=sp] .setup{flex:1;margin:0;border-radius:0;box-shadow:none;padding:10px 12px 12px;display:flex;flex-direction:column}
+:root[data-view=sp] .setup h2{font-size:12px;margin:0 0 4px}
+:root[data-view=sp] .genres{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+:root[data-view=sp] .gc{flex-direction:column;gap:3px;padding:6px 2px;min-height:0;text-align:center;border-radius:12px}
+:root[data-view=sp] .gc .k{width:30px;height:30px;font-size:15px;border-radius:9px}
+:root[data-view=sp] .gc span span{font-size:11px;line-height:1.2}
+:root[data-view=sp] .gc small{display:block;font-size:10px;line-height:1.2;white-space:nowrap}
+:root[data-view=sp] .gc i{display:none}
+.gc i{font-style:normal}
+:root[data-view=sp] .tf:has(.dim){grid-template-columns:minmax(0,1fr)}
+:root[data-view=sp] .tf:has(.dim) button{min-height:72px}
+:root[data-view=sp] .opts{grid-template-columns:minmax(0,1fr);gap:5px;margin-top:8px}
+:root[data-view=sp] .opts>div{display:flex;align-items:center;gap:6px}
+:root[data-view=sp] .opts h2{flex:none;width:4.6em;margin:0}
+:root[data-view=sp] .seg{flex:1;flex-wrap:nowrap;gap:4px}
+:root[data-view=sp] .seg button{flex:1;padding:0 2px;min-height:36px;font-size:13px;border-radius:10px}
+:root[data-view=sp] .pool{font-size:12px;margin:8px 0 0}
+:root[data-view=sp] .go{margin-top:auto;min-height:50px;padding:8px;font-size:18px}
+:root[data-view=sp] .pool+.go{margin-top:8px}
+:root[data-view=sp] .msg{margin:4px 0 0;min-height:0;font-size:13px}
+@media(max-height:640px){:root[data-view=sp] .gc small{display:none}:root[data-view=sp] .hero{padding:6px 0}:root[data-view=sp] .seg button{min-height:34px}}
+/* 問題 */
+:root[data-view=sp] #quiz{padding:8px 0 10px}
+:root[data-view=sp] #quiz .wrap{flex:1;display:flex;flex-direction:column}
+:root[data-view=sp] .qtop{font-size:12px;gap:6px}
+:root[data-view=sp] .tag{padding:1px 9px}
+:root[data-view=sp] .dots{margin:8px 0}
+:root[data-view=sp] .qcard{flex:1;padding:14px 12px;border-radius:16px;display:flex;flex-direction:column}
+:root[data-view=sp] .timer{margin-bottom:10px;flex:none}
+:root[data-view=sp] .qcard h2{font-size:18px;line-height:1.45}
+:root[data-view=sp] .ch{grid-template-columns:minmax(0,1fr);gap:7px;margin-top:12px}
+:root[data-view=sp] .ch button{min-height:48px;padding:7px 10px;font-size:15px;gap:9px;border-radius:12px}
+:root[data-view=sp] .ch b{width:24px;height:24px;font-size:13px}
+:root[data-view=sp] #qA{margin-top:auto}
+:root[data-view=sp] .tf{gap:10px;margin-top:12px}
+:root[data-view=sp] .tf button{min-height:96px;font-size:52px}
+:root[data-view=sp] .ch button.dim,:root[data-view=sp] .tf button.dim{display:none}
+:root[data-view=sp] .fb{margin-top:10px;padding:10px 12px;font-size:14px;line-height:1.5}
+:root[data-view=sp] .fb h3{font-size:17px}
+:root[data-view=sp] .fb p{margin:4px 0 0}
+:root[data-view=sp] .next{margin-top:10px;min-height:48px;font-size:16px}
+:root[data-view=sp] .quit{margin:2px 0 0;min-height:32px;font-size:13px;align-self:center}
+/* 結果 */
+:root[data-view=sp] #result{padding:10px 0;overflow:hidden}
+:root[data-view=sp] #result .wrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}
+:root[data-view=sp] .rhead{padding:12px 14px;gap:14px;border-radius:16px;flex:none}
+:root[data-view=sp] .score{font-size:40px}
+:root[data-view=sp] .score small{font-size:17px}
+:root[data-view=sp] #rT{font-size:19px!important}
+:root[data-view=sp] .rhead p{font-size:13px;margin-top:2px}
+:root[data-view=sp] .up{margin-top:8px;gap:6px;flex:none}
+:root[data-view=sp] .up div{padding:8px;gap:10px}
+:root[data-view=sp] .up .seal{width:46px;height:46px;font-size:13px}
+:root[data-view=sp] .up b{font-size:15px!important}
+:root[data-view=sp] .rlist{flex:1;min-height:0;overflow-y:auto;margin-top:8px;gap:5px;font-size:13px;line-height:1.45}
+:root[data-view=sp] .rlist li{padding:7px 10px;grid-template-columns:20px minmax(0,1fr);gap:6px}
+:root[data-view=sp] .rlist .m{font-size:16px}
+:root[data-view=sp] .rlist small{font-size:11px}
+:root[data-view=sp] .row2{flex-wrap:nowrap;gap:6px;margin-top:8px;flex:none}
+:root[data-view=sp] .row2 button{flex:1 1 0;min-height:46px;font-size:15px;border-radius:12px}
+/* 成績 */
+:root[data-view=sp] #stats{padding:12px 0 16px}
+:root[data-view=sp] #stats h2.t{font-size:22px}
+:root[data-view=sp] .over{padding:12px;gap:12px;margin-top:8px;flex-wrap:nowrap;border-radius:16px}
+:root[data-view=sp] .over .seal{width:64px;height:64px;font-size:16px}
+:root[data-view=sp] .over h3{font-size:20px!important}
+:root[data-view=sp] .over .info{font-size:12px}
+:root[data-view=sp] .gl{gap:6px;margin-top:8px}
+:root[data-view=sp] .gr{padding:8px 10px;gap:4px 10px;border-radius:12px}
+:root[data-view=sp] .gr .k{width:34px;height:34px;font-size:16px;border-radius:10px}
+:root[data-view=sp] .gr h3{font-size:15px}
+:root[data-view=sp] .gr .rk{font-size:17px}
+:root[data-view=sp] .gr .nums{gap:8px;font-size:11px}
+:root[data-view=sp] .gr .nums b{font-size:12px}
+:root[data-view=sp] .acc small{font-size:11px}
+:root[data-view=sp] .sec{font-size:16px;margin-top:16px}
+:root[data-view=sp] .note{font-size:12px}
+</style>
+
+<script>
+{
+const G=[
+ {k:'geo',n:'地理',s:'地',c:'#2f8fd8'},
+ {k:'his',n:'歴史',s:'歴',c:'#b0532c'},
+ {k:'sci',n:'科学',s:'科',c:'#7a4cc7'},
+ {k:'lang',n:'ことば',s:'言',c:'#d0326e'},
+ {k:'misc',n:'スポーツ・文化',s:'雑',c:'#1f9d6b'}
+];
+const SP=[{k:'all',n:'全ジャンル',s:'全',c:'#2b3a8c'},{k:'rev',n:'苦手復習',s:'復',c:'#e8462a'}];
+// [レベル, 問題, 正解(true/false) または [正解,誤答,誤答,誤答], 解説]
+const Q={
+geo:[
+[1,'日本で一番高い山は？',['富士山','北岳','奥穂高岳','槍ヶ岳'],'富士山の標高は3,776m。2位は南アルプスの北岳（3,193m）です。'],
+[1,'日本の首都は東京である。',true,'東京は日本の首都として政府機関が集まっています。'],
+[1,'日本で面積が最も大きい都道府県は？',['北海道','岩手県','長野県','福島県'],'北海道は約8.3万km²で、2位の岩手県の5倍以上あります。'],
+[1,'日本で一番長い川は？',['信濃川','利根川','石狩川','北上川'],'信濃川は約367km。長野県では千曲川と呼ばれます。'],
+[1,'沖縄県の県庁所在地は那覇市である。',true,'那覇市は沖縄本島の南部にあります。'],
+[1,'四国にない県は？',['岡山県','香川県','徳島県','高知県'],'四国は香川・徳島・高知・愛媛の4県。岡山県は本州（中国地方）です。'],
+[2,'日本で一番大きい湖は？',['琵琶湖','霞ヶ浦','サロマ湖','猪苗代湖'],'滋賀県の琵琶湖は約670km²で、県の面積の約6分の1を占めます。'],
+[2,'日本最南端の島は？',['沖ノ鳥島','与那国島','南鳥島','波照間島'],'沖ノ鳥島（東京都）が最南端。南鳥島は最東端、与那国島は最西端です。'],
+[2,'県名と県庁所在地の名前が異なるのは？',['宮城県','秋田県','山形県','福島県'],'宮城県の県庁所在地は仙台市です。'],
+[2,'世界で一番面積が大きい国はロシアである。',true,'ロシアの面積は約1,710万km²で世界最大です。'],
+[2,'オーストラリアの首都はシドニーである。',false,'首都はキャンベラ。シドニーは最大の都市です。'],
+[2,'瀬戸大橋が結んでいるのはどこ？',['岡山県と香川県','広島県と愛媛県','兵庫県と徳島県','山口県と愛媛県'],'瀬戸大橋は岡山県倉敷市と香川県坂出市を結ぶ鉄道・道路併用橋です。'],
+[3,'日本で面積が最も小さい都道府県は？',['香川県','大阪府','東京都','沖縄県'],'香川県は約1,877km²で全国最小です。'],
+[3,'日本で一番深い湖は秋田県の田沢湖である。',true,'田沢湖の最大水深は423mで日本一です。'],
+[3,'赤道が通っていない国は？',['エジプト','ブラジル','ケニア','インドネシア'],'エジプトは北緯22〜32度あたりにあり、赤道は通りません。'],
+[3,'海に面していない内陸の県はいくつある？',['8つ','6つ','7つ','9つ'],'栃木・群馬・埼玉・山梨・長野・岐阜・滋賀・奈良の8県です。'],
+[3,'関門海峡が隔てているのは？',['本州と九州','本州と四国','九州と四国','本州と北海道'],'関門海峡は山口県下関市と福岡県北九州市の間にあります。'],
+[3,'日本の標準時子午線は東経135度で、兵庫県明石市を通る。',true,'明石市には子午線の上に立つ市立天文科学館があります。']
+],
+his:[
+[1,'江戸幕府を開いたのは？',['徳川家康','豊臣秀吉','織田信長','源頼朝'],'1603年、徳川家康が征夷大将軍となり江戸幕府を開きました。'],
+[1,'鎌倉幕府を開いたのは？',['源頼朝','足利尊氏','平清盛','北条時宗'],'源頼朝は1192年に征夷大将軍に任じられました。'],
+[1,'聖徳太子が定めたとされるのは？',['十七条の憲法','大宝律令','御成敗式目','武家諸法度'],'604年に定められたとされ、役人の心構えを示しました。'],
+[1,'明治時代の前の時代は江戸時代である。',true,'1868年に江戸時代が終わり、明治時代が始まりました。'],
+[1,'平安京に都が移されたのは794年である。',true,'「鳴くよウグイス平安京」の語呂合わせで知られます。'],
+[1,'1543年、種子島に鉄砲を伝えたのは？',['ポルトガル人','オランダ人','スペイン人','イギリス人'],'種子島に漂着した船に乗っていたポルトガル人が伝えました。'],
+[2,'室町幕府を開いたのは？',['足利尊氏','足利義満','新田義貞','楠木正成'],'1338年、足利尊氏が征夷大将軍となりました。義満は3代将軍です。'],
+[2,'1600年の「天下分け目の戦い」は？',['関ヶ原の戦い','桶狭間の戦い','長篠の戦い','壇ノ浦の戦い'],'徳川家康の東軍が石田三成らの西軍に勝利しました。'],
+[2,'大政奉還を行った将軍は？',['徳川慶喜','徳川家茂','徳川家光','徳川吉宗'],'1867年、15代将軍徳川慶喜が政権を朝廷に返上しました。'],
+[2,'「源氏物語」の作者は清少納言である。',false,'作者は紫式部。清少納言は「枕草子」の作者です。'],
+[2,'日本で最初の内閣総理大臣は伊藤博文である。',true,'1885年に内閣制度ができ、伊藤博文が初代総理大臣になりました。'],
+[2,'源平最後の戦い「壇ノ浦の戦い」の舞台は現在の何県？',['山口県','福岡県','広島県','兵庫県'],'1185年、現在の山口県下関市の沖合で戦われました。'],
+[3,'御成敗式目（貞永式目）を制定したのは？',['北条泰時','北条時宗','北条政子','源実朝'],'1232年、3代執権の北条泰時が武家初の法典として定めました。'],
+[3,'大化の改新の中心となった人物は？',['中大兄皇子と中臣鎌足','聖徳太子と蘇我馬子','天武天皇と持統天皇','桓武天皇と坂上田村麻呂'],'645年に蘇我氏を倒し、政治改革を進めました。'],
+[3,'1858年、日米修好通商条約の調印を進めた大老は？',['井伊直弼','阿部正弘','水野忠邦','松平定信'],'井伊直弼は勅許を得ないまま調印を進め、のちに桜田門外の変で暗殺されました。'],
+[3,'薩長同盟の仲介役となった土佐藩出身の人物として知られるのは？',['坂本龍馬','板垣退助','西郷隆盛','木戸孝允'],'1866年、坂本龍馬らの仲介で薩摩藩と長州藩が手を結びました。'],
+[3,'勘合貿易の「勘合」は、正式な貿易船と倭寇を区別するために使われた。',true,'室町時代の明との貿易で、合札を照合して正式な船であることを確かめました。'],
+[3,'「解体新書」を翻訳・出版したのは杉田玄白らである。',true,'前野良沢・杉田玄白らがオランダ語の解剖書を翻訳し、1774年に出版しました。']
+],
+sci:[
+[1,'1気圧のとき、水が凍り始める温度は？',['0℃','4℃','−10℃','100℃'],'水は0℃で氷になり、100℃で沸騰します。'],
+[1,'太陽系で一番大きい惑星は？',['木星','土星','地球','海王星'],'木星の直径は地球の約11倍あります。'],
+[1,'植物が光を使って養分（でんぷんなど）を作るはたらきは？',['光合成','呼吸','蒸散','発酵'],'光合成では二酸化炭素と水から養分を作り、酸素を出します。'],
+[1,'クジラは魚の仲間である。',false,'クジラは肺で呼吸し、子に乳を与える哺乳類です。'],
+[1,'地球は太陽のまわりを約1年かけて1周する。',true,'これを公転といい、約365.24日かかります。'],
+[1,'血液を全身に送り出す臓器は？',['心臓','肝臓','肺','腎臓'],'心臓はポンプのように縮んだりゆるんだりして血液を送り出します。'],
+[2,'水を表す化学式は？',['H₂O','CO₂','O₂','NaCl'],'水素原子2個と酸素原子1個でできています。'],
+[2,'音が伝わらないのはどれ？',['真空','水','鉄','空気'],'音は物質の振動で伝わるため、何もない真空中では伝わりません。'],
+[2,'地球から一番近い恒星は？',['太陽','シリウス','プロキシマ・ケンタウリ','ベテルギウス'],'太陽も恒星です。太陽の次に近いのがプロキシマ・ケンタウリです。'],
+[2,'光の速さは音の速さよりも速い。',true,'雷が光ってから音が遅れて聞こえるのはこのためです。'],
+[2,'月は自ら光を出して輝いている。',false,'月は太陽の光を反射して光って見えます。'],
+[2,'酸性の水溶液に青色リトマス紙をつけると何色になる？',['赤色','青色のまま','黄色','緑色'],'酸性は青→赤、アルカリ性は赤→青に変わります。'],
+[3,'元素記号「Fe」が表す元素は？',['鉄','フッ素','金','鉛'],'Feはラテン語のferrumから。フッ素はF、金はAu、鉛はPbです。'],
+[3,'DNAの二重らせん構造を発表したのは？',['ワトソンとクリック','メンデル','ダーウィン','パスツール'],'1953年に発表され、のちにノーベル賞を受賞しました。'],
+[3,'光が1秒間に進む距離はおよそ？',['30万km','3万km','300万km','3000km'],'約30万km。1秒で地球を約7周半する速さです。'],
+[3,'水銀は常温で液体の金属である。',true,'水銀の融点は約−39℃のため、常温では液体です。'],
+[3,'絶対零度はおよそ−273℃である。',true,'正確には−273.15℃。これより低い温度はありません。'],
+[3,'ヒトの体細胞の染色体は通常何本？',['46本','23本','44本','48本'],'23対46本。精子と卵にはその半分の23本が含まれます。']
+],
+lang:[
+[1,'「犬も歩けば○に当たる」。○に入るのは？',['棒','石','壁','人'],'出歩くと災難にあう、または思わぬ幸運にあうという意味です。'],
+[1,'「猿も木から落ちる」の意味は？',['名人でも失敗することがある','高い所は危ない','努力すれば成功する','動物はかしこい'],'「弘法にも筆の誤り」「河童の川流れ」も同じ意味です。'],
+[1,'「紅葉」は「もみじ」とも「こうよう」とも読む。',true,'どちらの読み方も正しく使われます。'],
+[1,'「一石二鳥」と意味が近い言葉は？',['一挙両得','一期一会','一長一短','一進一退'],'どちらも一つの行動で二つの利益を得ることです。'],
+[1,'「十人十色」の意味は？',['考えや好みは人それぞれ違う','人数が多いほどよい','十人で協力する','色はたくさんある'],'人によって考え方や好みが違うことのたとえです。'],
+[1,'「ありがとう」を英語でいうと “Thank you” である。',true,'より丁寧には “Thank you very much.” といいます。'],
+[2,'「情けは人のためならず」の本来の意味は？',['人に親切にすれば巡り巡って自分に返ってくる','情けをかけるとその人のためにならない','人に頼らず自分で努力せよ','他人に同情してはいけない'],'「人のためにならないから親切にしない」という意味ではありません。'],
+[2,'「役不足」の本来の意味は？',['力量に比べて役目が軽すぎること','役目に対して力量が足りないこと','役者の人数が足りないこと','役割分担があいまいなこと'],'力量が足りない場合は「力不足」が正しい表現です。'],
+[2,'「雰囲気」の正しい読みは「ふいんき」である。',false,'正しくは「ふんいき」です。'],
+[2,'「五月雨」の読みは？',['さみだれ','ごがつあめ','さつきあめ','ござみだれ'],'陰暦5月ごろに降る長雨、つまり梅雨のことです。'],
+[2,'「蛇足」は、余計な付け足しという意味である。',true,'蛇の絵に足を描き足して賭けに負けた中国の故事に由来します。'],
+[2,'「矛盾」の故事で、矛と盾を売っていたのはどこの国の人？',['楚','秦','漢','魏'],'「韓非子」に登場する楚の国の商人の話が由来です。'],
+[3,'「流れに棹さす」の本来の意味は？',['物事の勢いに乗って進む','物事の勢いに逆らう','途中で邪魔をする','流れを止める'],'棹で川底を突いて舟を進めることから。逆らう意味で使うのは誤用です。'],
+[3,'「確信犯」の本来の意味は？',['道徳的・政治的な信念から正しいと信じて行う犯罪','悪いと知りながら行う行為','計画的に行う犯罪','何度もくり返す犯罪'],'「悪いと分かっていてやる」は本来の意味ではありません。'],
+[3,'「憮然」の本来の意味は？',['失望してぼんやりする様子','腹を立てている様子','堂々としている様子','落ち着いている様子'],'「腹を立てる」意味で使うのは本来の用法ではありません。'],
+[3,'「齟齬」の読みは？',['そご','そき','しょご','そこう'],'食い違って合わないこと。「計画に齟齬が生じる」などと使います。'],
+[3,'「姑息」は本来「一時しのぎ」という意味である。',true,'「ひきょう」という意味で使うのは本来の用法ではありません。'],
+[3,'「檄を飛ばす」は本来「自分の主張を広く知らせて同意を求める」という意味である。',true,'「激励する」の意味で使うのは本来の用法ではありません。']
+],
+misc:[
+[1,'サッカーで1チームが試合に出られる人数は？',['11人','9人','10人','15人'],'ゴールキーパーを含めて11人です。'],
+[1,'1年で一番昼が長い日は？',['夏至','冬至','春分','秋分'],'夏至は毎年6月21日ごろです。'],
+[1,'オリンピックの五輪マークに使われていない色は？',['紫','青','黄','緑'],'五輪の色は青・黄・黒・緑・赤です。'],
+[1,'野球は1チーム9人で守備をする。',true,'投手・捕手・内野手4人・外野手3人の9人です。'],
+[1,'将棋は相手の王将（玉将）を詰ませたほうが勝ちである。',true,'王将が逃げられない状態を「詰み」といいます。'],
+[1,'ひな祭り（桃の節句）は何月何日？',['3月3日','5月5日','7月7日','2月3日'],'5月5日は端午の節句、7月7日は七夕です。'],
+[2,'テニスで0点を表す言葉は？',['ラブ','ゼロ','デュース','オール'],'「15-0」は「フィフティーン・ラブ」と読みます。'],
+[2,'バスケットボールのフリースローは1本何点？',['1点','2点','3点','0点'],'通常のシュートは2点、遠くからのスリーポイントは3点です。'],
+[2,'「還暦」は何歳のお祝い？',['60歳','70歳','77歳','88歳'],'干支が一回りして生まれ年に還ることから。70歳は古希、77歳は喜寿です。'],
+[2,'マラソンの距離は42.195kmである。',true,'1908年ロンドン五輪のコースが由来とされ、のちに正式な距離となりました。'],
+[2,'囲碁の正式な碁盤は縦横19本ずつの線でできている。',true,'19路盤といいます。初心者向けに9路盤や13路盤もあります。'],
+[2,'歌舞伎で女性の役を演じる男性の役者を何という？',['女形','立役','黒子','花道'],'「おんながた」または「おやま」と読みます。'],
+[3,'「米寿」は何歳のお祝い？',['88歳','80歳','77歳','99歳'],'「米」の字が八十八に分解できることから。99歳は白寿です。'],
+[3,'近代オリンピック第1回大会（1896年）の開催都市は？',['アテネ','パリ','ロンドン','オリンピア'],'クーベルタンの提唱で、ギリシャのアテネで開かれました。'],
+[3,'ラグビー（15人制）の1チームの出場人数は？',['15人','11人','13人','7人'],'15人制のほか、オリンピック種目の7人制もあります。'],
+[3,'千利休が大成したのは？',['茶道（わび茶）','華道','能楽','香道'],'安土桃山時代、織田信長や豊臣秀吉に仕えた茶人です。'],
+[3,'東京2020オリンピックは2021年に開催された。',true,'新型コロナウイルスの影響で1年延期されました。'],
+[3,'ゴルフで規定打数より2打少ないスコアを「バーディー」という。',false,'2打少ないのは「イーグル」。1打少ないのがバーディーです。']
+]};
+// 追加問題（既存の問題番号を変えないよう末尾に追加）
+const ADD={
+geo:[
+[1,'日本の都道府県の数は？',['47','46','48','43'],'1都1道2府43県で47都道府県です。'],
+[1,'北海道の道庁所在地は札幌市である。',true,'札幌市は北海道で最も人口の多い都市です。'],
+[1,'日本を形づくる4つの大きな島に含まれないのは？',['沖縄本島','本州','九州','四国'],'4つの大きな島は北海道・本州・四国・九州です。'],
+[1,'日本で一番人口が多い都道府県は？',['東京都','大阪府','神奈川県','愛知県'],'東京都の人口は約1,400万人で全国最多です。'],
+[1,'金閣（鹿苑寺）がある都市は？',['京都市','奈良市','鎌倉市','大阪市'],'金閣は京都市北区にあり、世界遺産「古都京都の文化財」の一つです。'],
+[1,'富士山は静岡県と山梨県にまたがっている。',true,'山頂付近には県境が定められていない部分もあります。'],
+[1,'世界で一番大きい大陸は？',['ユーラシア大陸','アフリカ大陸','北アメリカ大陸','南極大陸'],'ユーラシア大陸は陸地全体の約4割を占めます。'],
+[1,'太平洋は世界で一番大きい海である。',true,'太平洋は地球の表面の約3分の1を占めます。'],
+[1,'東北地方にない県は？',['新潟県','青森県','秋田県','山形県'],'新潟県は中部地方に分類されます。'],
+[2,'日本三景に含まれないのは？',['兼六園','松島','天橋立','宮島'],'兼六園は日本三名園の一つ。日本三景は松島・天橋立・宮島です。'],
+[2,'「讃岐うどん」で知られる県は？',['香川県','徳島県','愛媛県','高知県'],'讃岐は香川県の旧国名です。'],
+[2,'青函トンネルが結んでいるのは？',['本州と北海道','本州と九州','本州と四国','九州と沖縄'],'青森県と北海道の間の津軽海峡の海底を通っています。'],
+[2,'世界で一番高い山はエベレストである。',true,'標高は約8,849m。ネパールと中国の国境にあります。'],
+[2,'中国の首都は上海である。',false,'首都は北京。上海は最大の経済都市です。'],
+[2,'ナイル川が流れている大陸は？',['アフリカ大陸','アジア大陸','南アメリカ大陸','ヨーロッパ大陸'],'ナイル川はアフリカ東部を北へ流れ、地中海に注ぎます。'],
+[2,'アメリカ合衆国の首都は？',['ワシントンD.C.','ニューヨーク','ロサンゼルス','シカゴ'],'ニューヨークは最大の都市ですが、首都はワシントンD.C.です。'],
+[2,'都道府県のうち「府」がつくのは大阪府と京都府の2つである。',true,'「都」は東京都、「道」は北海道だけです。'],
+[2,'北アルプスの正式な名前は？',['飛騨山脈','木曽山脈','赤石山脈','奥羽山脈'],'中央アルプスは木曽山脈、南アルプスは赤石山脈です。'],
+[3,'南極など寒冷地を除くと、世界最大の砂漠は？',['サハラ砂漠','ゴビ砂漠','アラビア砂漠','カラハリ砂漠'],'サハラ砂漠はアフリカ北部に広がり、面積は約900万km²です。'],
+[3,'日本で一番人口が少ない都道府県は？',['鳥取県','島根県','高知県','徳島県'],'鳥取県の人口は50万人台で全国最少です。'],
+[3,'南アメリカ大陸で最も面積が大きい国は？',['ブラジル','アルゼンチン','ペルー','コロンビア'],'ブラジルは南アメリカ大陸の約半分を占めます。'],
+[3,'糸魚川と静岡を結ぶ「糸魚川静岡構造線」は、何の西の端とされる？',['フォッサマグナ','中央構造線','日本海溝','南海トラフ'],'フォッサマグナは本州中央部を横切る大きな溝状の地帯です。'],
+[3,'経度0度の本初子午線が通る都市は？',['ロンドン','パリ','ローマ','リスボン'],'ロンドン郊外のグリニッジ天文台を通ります。'],
+[3,'世界で最も面積が小さい国はバチカン市国である。',true,'面積は約0.44km²で、イタリアのローマ市内にあります。'],
+[3,'東京23区で面積が最も大きいのは大田区である。',true,'羽田空港の埋め立て地を含み、約61km²あります。'],
+[3,'日本の最西端は与那国島である。',true,'沖縄県の与那国島からは、晴れた日に台湾が見えることもあります。'],
+[3,'カスピ海は世界最大の湖である。',true,'名前に「海」とつきますが、海とつながっていない湖です。']
+],
+his:[
+[1,'縄文時代の人々が作った、人の形をした土製の人形は？',['土偶','埴輪','銅鐸','勾玉'],'土偶は豊かな実りや安産を祈って作られたと考えられています。'],
+[1,'古墳のまわりに並べられた素焼きの焼き物は？',['埴輪','土偶','銅鏡','土器'],'人や馬、家などの形をしたものがあります。'],
+[1,'1582年、織田信長が明智光秀に討たれた事件は？',['本能寺の変','応仁の乱','桜田門外の変','島原の乱'],'京都の本能寺で起こりました。'],
+[1,'大仏で有名な東大寺がある都市は？',['奈良市','京都市','鎌倉市','大阪市'],'聖武天皇の命で奈良時代に造られました。'],
+[1,'豊臣秀吉が全国の田畑の面積や収穫量を調べた政策は？',['太閤検地','刀狩','楽市楽座','参勤交代'],'検地によって年貢を確実に集める仕組みを整えました。'],
+[1,'随筆「枕草子」の作者は？',['清少納言','紫式部','和泉式部','小野小町'],'「春はあけぼの」で始まる平安時代の随筆です。'],
+[1,'卑弥呼は邪馬台国の女王である。',true,'中国の歴史書「魏志倭人伝」に記されています。'],
+[1,'第二次世界大戦が終わったのは1945年である。',true,'日本は1945年8月にポツダム宣言を受け入れました。'],
+[1,'金閣を建てたのは足利義政である。',false,'金閣は3代将軍の足利義満。足利義政は銀閣を建てました。'],
+[2,'江戸時代、大名が1年おきに江戸と領地を行き来した制度は？',['参勤交代','鎖国','五人組','寺請制度'],'3代将軍徳川家光のときに制度化されました。'],
+[2,'元寇（蒙古襲来）のときの鎌倉幕府の執権は？',['北条時宗','北条泰時','北条時政','北条義時'],'1274年の文永の役、1281年の弘安の役で元軍を退けました。'],
+[2,'1467年に始まり、戦国時代のきっかけとなった戦乱は？',['応仁の乱','壬申の乱','承久の乱','保元の乱'],'京都を中心に約11年続きました。'],
+[2,'唐から来日した鑑真が日本に伝えたものとして知られるのは？',['仏教の正式な戒律','鉄砲','キリスト教','活版印刷'],'何度も渡航に失敗しながら来日し、唐招提寺を開きました。'],
+[2,'1871年、藩を廃止して府と県を置いた改革は？',['廃藩置県','版籍奉還','地租改正','学制'],'中央集権の国づくりを進めるための改革でした。'],
+[2,'「学問のすゝめ」の著者は？',['福沢諭吉','新渡戸稲造','夏目漱石','野口英世'],'「天は人の上に人を造らず」の一文で知られます。'],
+[2,'1853年、黒船を率いて浦賀に来航したのはペリーである。',true,'翌1854年に日米和親条約が結ばれました。'],
+[2,'日本国憲法が施行されたのは1947年5月3日である。',true,'公布は1946年11月3日。5月3日は憲法記念日です。'],
+[2,'鎖国中も、日本は長崎でオランダや中国と貿易を続けた。',true,'オランダとは出島、中国とは唐人屋敷で交易しました。'],
+[3,'672年の壬申の乱に勝利して即位したのは？',['天武天皇','天智天皇','持統天皇','聖武天皇'],'大海人皇子が勝利し、天武天皇として即位しました。'],
+[3,'1221年の承久の乱を起こした上皇は？',['後鳥羽上皇','後白河上皇','白河上皇','崇徳上皇'],'幕府軍に敗れ、隠岐に流されました。'],
+[3,'鎌倉幕府の滅亡後、建武の新政を行ったのは？',['後醍醐天皇','後鳥羽上皇','足利尊氏','北条高時'],'天皇中心の政治をめざしましたが、約2年半で崩れました。'],
+[3,'江戸幕府の三大改革に含まれないのは？',['正徳の治','享保の改革','寛政の改革','天保の改革'],'正徳の治は新井白石による政治。三大改革は享保・寛政・天保です。'],
+[3,'1925年、満25歳以上のすべての男子に選挙権を与えた法律は？',['普通選挙法','治安維持法','国家総動員法','大日本帝国憲法'],'同じ年に治安維持法も制定されました。'],
+[3,'日清戦争の講和条約は？',['下関条約','ポーツマス条約','日米和親条約','ベルサイユ条約'],'1895年、現在の山口県下関市で結ばれました。'],
+[3,'日露戦争の講和条約はポーツマス条約である。',true,'1905年、アメリカの仲介で結ばれました。'],
+[3,'吉田松陰が開いた私塾は「適塾」である。',false,'吉田松陰の塾は松下村塾。適塾は緒方洪庵が大坂で開いた塾です。'],
+[3,'平清盛は、武士として初めて太政大臣になった。',true,'1167年に太政大臣となり、平氏が政治の実権を握りました。']
+],
+sci:[
+[1,'磁石のN極どうしを近づけるとどうなる？',['しりぞけ合う','引き合う','何も起こらない','くっついて離れない'],'同じ極はしりぞけ合い、違う極は引き合います。'],
+[1,'日本で、虹は一般に何色といわれる？',['7色','5色','6色','8色'],'赤・橙・黄・緑・青・藍・紫の7色です。国によって数え方は違います。'],
+[1,'昆虫のあしは何本？',['6本','4本','8本','10本'],'昆虫のあしは胸から6本出ています。'],
+[1,'空気中に最も多く含まれている気体は？',['窒素','酸素','二酸化炭素','アルゴン'],'窒素は約78%、酸素は約21%です。'],
+[1,'地球のまわりを回っている衛星は？',['月','火星','金星','太陽'],'月は地球のただ一つの自然の衛星です。'],
+[1,'人間の体で一番長い骨は？',['大腿骨','上腕骨','背骨','すねの骨'],'太ももの骨で、身長の約4分の1の長さがあります。'],
+[1,'クモは昆虫である。',false,'クモのあしは8本で、昆虫ではありません。'],
+[1,'氷は水に浮く。',true,'水は凍ると体積が増えて軽くなるため、氷は水に浮きます。'],
+[1,'太陽は東からのぼる。',true,'地球が西から東へ自転しているためです。'],
+[2,'太陽系の惑星で、太陽に一番近いのは？',['水星','金星','火星','地球'],'水・金・地・火・木・土・天・海の順に並んでいます。'],
+[2,'物が燃えるために必要な気体は？',['酸素','窒素','二酸化炭素','水素'],'酸素がなくなると火は消えます。'],
+[2,'電流の大きさを表す単位は？',['アンペア','ボルト','ワット','オーム'],'ボルトは電圧、ワットは電力、オームは抵抗の単位です。'],
+[2,'てこの3つの点は、支点・力点と何？',['作用点','重心','接点','中心点'],'作用点は、てこが物に力をはたらかせる点です。'],
+[2,'地震そのものの規模（エネルギー）を表すのは？',['マグニチュード','震度','ヘクトパスカル','デシベル'],'震度は各地点での揺れの強さを表します。'],
+[2,'血液の中で酸素を運ぶのは？',['赤血球','白血球','血小板','血しょう'],'赤血球にふくまれるヘモグロビンが酸素と結びつきます。'],
+[2,'二酸化炭素は石灰水を白くにごらせる。',true,'二酸化炭素があるかどうかを調べる実験に使われます。'],
+[2,'植物は夜も呼吸をしている。',true,'呼吸は昼も夜もしています。光合成は光があるときだけです。'],
+[2,'金星は太陽系で表面温度が最も高い惑星である。',true,'厚い二酸化炭素の大気による温室効果で、約460℃になります。'],
+[3,'原子番号1の元素は？',['水素','ヘリウム','リチウム','酸素'],'水素は最も軽く、宇宙で最も多い元素です。'],
+[3,'万有引力の法則を発見したのは？',['ニュートン','ガリレオ','アインシュタイン','ケプラー'],'リンゴが木から落ちるのを見て思いついたという逸話が有名です。'],
+[3,'「E=mc²」の式で知られる科学者は？',['アインシュタイン','ニュートン','ボーア','キュリー'],'特殊相対性理論から導かれた、質量とエネルギーの関係を表す式です。'],
+[3,'光の三原色に含まれないのは？',['黄','赤','緑','青'],'光の三原色は赤・緑・青。黄は色の三原色（シアン・マゼンタ・イエロー）の一つです。'],
+[3,'ABO式血液型を発見したのは？',['ラントシュタイナー','パスツール','コッホ','北里柴三郎'],'1900年ごろに発見し、のちにノーベル賞を受賞しました。'],
+[3,'ダイヤモンドをつくっている元素は？',['炭素','ケイ素','窒素','ホウ素'],'鉛筆の芯の黒鉛も、同じ炭素でできています。'],
+[3,'空気中を伝わる音の速さは、秒速約340mである。',true,'気温が高いほど少し速くなります。'],
+[3,'雲ができて雨が降る大気の層は成層圏である。',false,'雲や雨ができるのは地表に近い対流圏です。成層圏にはオゾン層があります。'],
+[3,'ペニシリンを発見したのはフレミングである。',true,'1928年、青カビから最初の抗生物質を発見しました。']
+],
+lang:[
+[1,'「石の上にも○年」。○に入る数は？',['三','十','百','一'],'つらくても辛抱すれば、いつか報われるという意味です。'],
+[1,'「急がば回れ」の意味は？',['急ぐときほど確実な方法をとるほうがよい','急ぐときは近道をせよ','回り道は時間のむだ','急ぐと失敗しない'],'危ない近道より、安全な遠回りのほうが結局早いということです。'],
+[1,'「馬の耳に念仏」と意味が近い四字熟語は？',['馬耳東風','一石二鳥','二人三脚','以心伝心'],'人の意見を聞き流して、少しも気にかけないことです。'],
+[1,'「早起きは○○の徳」。○○に入るのは？',['三文','百両','千金','一銭'],'朝早く起きると何かしら良いことがあるという意味です。'],
+[1,'「親しき仲にも○○あり」。○○に入るのは？',['礼儀','秘密','けんか','遠慮'],'仲の良い間柄でも、礼儀は守るべきだという意味です。'],
+[1,'「猫の手も借りたい」の意味は？',['とても忙しい','猫が好き','手伝いはいらない','ひまをもてあましている'],'役に立たない猫の手でも借りたいほど忙しい、ということです。'],
+[1,'「明日」は「あす」とも読む。',true,'「あした」「あす」「みょうにち」の読み方があります。'],
+[1,'「七転び八起き」は、何度失敗してもくじけずに立ち上がることである。',true,'人生の浮き沈みが激しいことのたとえにも使われます。'],
+[1,'「花より団子」は、風流より実際の利益をとることのたとえである。',true,'花見で花を眺めるより団子を食べるほうを喜ぶ様子から来ています。'],
+[2,'「漁夫の利」の意味は？',['二者が争っている間に第三者が利益を得ること','漁師が大漁になること','苦労して利益を得ること','少しずつ利益を積み重ねること'],'シギとハマグリが争っている間に、漁師が両方を捕らえた中国の故事に由来します。'],
+[2,'「温故知新」の意味は？',['昔のことを学んで新しい知識や考えを得ること','古いものを大切に保存すること','新しいものだけを追い求めること','昔を懐かしむこと'],'「論語」にある言葉です。'],
+[2,'「五十歩百歩」の意味は？',['少しの違いはあっても本質的には同じ','わずかな差が大きな違いになる','努力を続ければ前に進める','距離が遠いこと'],'戦場で五十歩逃げた者が百歩逃げた者を笑った、という故事から来ています。'],
+[2,'「小春日和」とはいつごろの暖かい天気？',['晩秋から初冬','春先','梅雨明け','真夏'],'小春は陰暦10月のこと。春の陽気を指すのは誤用です。'],
+[2,'「為替」の読みは？',['かわせ','ためかえ','いがえ','ためがわ'],'お金を直接送らずに決済する仕組みのことです。'],
+[2,'「団扇」の読みは？',['うちわ','だんせん','せんす','おうぎ'],'扇子（せんす）は折りたためるもの、団扇は折りたためないものです。'],
+[2,'「気が置けない人」とは、遠慮しなくてよい親しい人のことである。',true,'「油断できない人」という意味で使うのは誤用です。'],
+[2,'「白羽の矢が立つ」は、多くの中から選び出されることを意味する。',true,'今では、良い意味で選ばれる場合に多く使われます。'],
+[2,'「一所懸命」は、武士が一か所の領地を命がけで守ったことに由来する。',true,'のちに「一生懸命」という書き方も広まりました。'],
+[3,'「おもむろに」の本来の意味は？',['ゆっくりと','突然','こっそりと','はっきりと'],'「不意に」の意味で使うのは本来の用法ではありません。'],
+[3,'「すべからく」の本来の意味は？',['当然〜すべきである','すべて','おおむね','たまたま'],'「学生はすべからく勉強すべし」のように使います。「すべて」の意味は誤用です。'],
+[3,'「破天荒」の本来の意味は？',['だれもできなかったことを初めて成し遂げること','豪快で大胆なこと','常識はずれで乱暴なこと','天候が荒れること'],'「豪快」「型破り」の意味で使うのは本来の用法ではありません。'],
+[3,'「忖度」の読みは？',['そんたく','すんど','そんど','ふたく'],'他人の気持ちをおしはかることです。'],
+[3,'「杜撰」の読みは？',['ずさん','とせん','もりせん','ずせん'],'いいかげんで誤りが多いことです。'],
+[3,'「逆鱗に触れる」の「逆鱗」は、何のうろこ？',['竜','魚','蛇','鯉'],'竜のあごの下に逆さに生えたうろこに触れると、竜が怒るという故事から来ています。'],
+[3,'荷物の「天地無用」は「上下を逆さまにしてはいけない」という意味である。',true,'「上下を気にしなくてよい」という意味ではありません。'],
+[3,'「話のさわり」は、本来「話の最初の部分」という意味である。',false,'本来は「話の要点・いちばんの聞かせどころ」という意味です。'],
+[3,'「他山の石」は、他人のつまらない言動も自分を磨く助けになるという意味である。',true,'目上の人の立派な行いを手本にする意味で使うのは誤用です。']
+],
+misc:[
+[1,'6人制バレーボールで、コートに入る1チームの人数は？',['6人','5人','9人','11人'],'9人制バレーボールもあります。'],
+[1,'こどもの日は何月何日？',['5月5日','3月3日','7月7日','11月15日'],'端午の節句にあたり、国民の祝日です。'],
+[1,'七五三で祝う年齢に含まれないのは？',['4歳','3歳','5歳','7歳'],'3歳・5歳・7歳の子どもの成長を祝います。'],
+[1,'柔道が生まれた国は？',['日本','中国','韓国','ブラジル'],'1882年、嘉納治五郎が講道館を開いたのが始まりです。'],
+[1,'一般に「日本の国技」と呼ばれることが多いスポーツは？',['相撲','柔道','剣道','野球'],'東京・両国の「国技館」で大相撲の本場所が開かれます。'],
+[1,'将棋で、対局の最初に1人が並べる駒の数は？',['20枚','16枚','18枚','24枚'],'王将1・飛車1・角行1・金2・銀2・桂2・香2・歩9の20枚です。'],
+[1,'七夕は7月7日である。',true,'織姫と彦星が年に一度会える日とされています。'],
+[1,'大相撲の最高位は「大関」である。',false,'最高位は「横綱」。大関はその次の地位です。'],
+[1,'卓球の公式ボールの色は白かオレンジである。',true,'ボールの直径は40mmです。'],
+[2,'「喜寿」は何歳のお祝い？',['77歳','70歳','80歳','66歳'],'「喜」の草書体が「七十七」に見えることから。80歳は傘寿です。'],
+[2,'野球で、1試合に単打・二塁打・三塁打・本塁打をすべて打つことを何という？',['サイクル安打','完全試合','ノーヒットノーラン','三冠王'],'自転車の車輪がひと回りするように全種類そろうことから名づけられました。'],
+[2,'日本で初めてオリンピックが開かれた都市は？',['東京','札幌','長野','大阪'],'1964年の東京大会。冬季は1972年の札幌大会が最初です。'],
+[2,'能や狂言が大成されたのはいつの時代？',['室町時代','平安時代','鎌倉時代','江戸時代'],'観阿弥・世阿弥の親子が、足利義満の保護を受けて大成しました。'],
+[2,'俳句の基本となる音の数は？',['五・七・五','五・七・五・七・七','七・七・七','五・五・七'],'五・七・五・七・七は短歌です。俳句にはふつう季語を入れます。'],
+[2,'サッカーのワールドカップは何年ごとに開かれる？',['4年','2年','3年','5年'],'第1回大会は1930年、ウルグアイで開かれました。'],
+[2,'大相撲の本場所は年6回開かれる。',true,'1月・5月・9月は東京、3月は大阪、7月は名古屋、11月は福岡で開かれます。'],
+[2,'「重陽の節句」は9月9日である。',true,'菊の節句とも呼ばれ、五節句の一つです。'],
+[2,'剣道の竹刀は、4本の竹を組み合わせて作られる。',true,'4枚の竹片を合わせ、つかや弦で固定します。'],
+[3,'「白寿」は何歳のお祝い？',['99歳','100歳','90歳','88歳'],'「百」から「一」を取ると「白」になることから。90歳は卒寿です。'],
+[3,'世阿弥が書いた能の理論書は？',['風姿花伝','徒然草','方丈記','奥の細道'],'「秘すれば花」という言葉で知られます。'],
+[3,'紀行文「奥の細道」の作者は？',['松尾芭蕉','与謝蕪村','小林一茶','正岡子規'],'江戸から東北・北陸を旅し、大垣に至るまでを記しました。'],
+[3,'テニスの四大大会（グランドスラム）に含まれないのは？',['ジャパンオープン','全豪オープン','全仏オープン','ウィンブルドン'],'四大大会は全豪・全仏・ウィンブルドン・全米です。'],
+[3,'将棋の八大タイトルに含まれないのは？',['本因坊','名人','竜王','王将'],'本因坊は囲碁のタイトルです。'],
+[3,'浮世絵「富嶽三十六景」の作者は？',['葛飾北斎','歌川広重','喜多川歌麿','東洲斎写楽'],'「神奈川沖浪裏」は世界的に知られています。'],
+[3,'茶道に由来する「一期一会」は、一生に一度の出会いと思って誠意を尽くすという意味である。',true,'千利休の弟子・山上宗二の言葉がもとになったとされます。'],
+[3,'日本で初めて開かれた冬季オリンピックは長野大会である。',false,'最初は1972年の札幌大会。長野大会は1998年です。'],
+[3,'水墨画で知られる雪舟は、大内氏が治めた山口でも活動した。',true,'雪舟は山口に雲谷庵を構え、作品制作を行いました。']
+]};
+for(const k in ADD)Q[k].push(...ADD[k]);
+// 追加問題その2（約半数は既存問題とまぎらわしい「ひっかけ」）
+const ADD2={
+geo:[
+[1,'日本で2番目に高い山は？',['北岳','富士山','奥穂高岳','間ノ岳'],'北岳（山梨県）は標高3,193m。1位は富士山（3,776m）です。'],
+[1,'日本で2番目に長い川は？',['利根川','信濃川','石狩川','天塩川'],'利根川は約322km。1位は信濃川（約367km）です。'],
+[1,'日本で2番目に面積が大きい都道府県は？',['岩手県','北海道','福島県','長野県'],'1位は北海道、2位が岩手県、3位が福島県です。'],
+[1,'日本で2番目に大きい湖は？',['霞ヶ浦','琵琶湖','サロマ湖','猪苗代湖'],'茨城県の霞ヶ浦が2位。1位は琵琶湖です。'],
+[1,'宮城県の県庁所在地は宮城市である。',false,'宮城県の県庁所在地は仙台市。宮城市という市はありません。'],
+[1,'銀閣（慈照寺）がある都市は京都市である。',true,'金閣と同じく京都市にあります。銀閣は左京区、金閣は北区です。'],
+[1,'四国で一番面積が大きい県は？',['高知県','愛媛県','徳島県','香川県'],'高知県が四国最大。香川県は全国で一番小さい県です。'],
+[1,'九州にない県は？',['山口県','福岡県','佐賀県','大分県'],'山口県は本州の西の端、中国地方の県です。'],
+[1,'日本で一番人口が多い市は？',['横浜市','大阪市','名古屋市','札幌市'],'横浜市は約370万人。東京23区は「市」ではありません。'],
+[1,'北海道は、日本を形づくる4つの大きな島の中で一番大きい。',false,'一番大きい島は本州。北海道は2番目です（都道府県では北海道が最大）。'],
+[1,'世界で2番目に大きい大陸は？',['アフリカ大陸','ユーラシア大陸','北アメリカ大陸','南アメリカ大陸'],'1位はユーラシア大陸、2位がアフリカ大陸です。'],
+[1,'大西洋は世界で一番大きい海である。',false,'一番大きいのは太平洋。大西洋は2番目です。'],
+[1,'日本列島の東側に広がっている海は？',['太平洋','日本海','東シナ海','オホーツク海'],'日本海は日本列島の西側（大陸側）にあります。'],
+[1,'アメリカ合衆国で一番人口が多い都市は？',['ニューヨーク','ワシントンD.C.','ロサンゼルス','シカゴ'],'最大の都市はニューヨーク。首都はワシントンD.C.です。'],
+[1,'韓国の首都はソウルである。',true,'ソウルは韓国の政治・経済の中心です。'],
+[2,'日本最東端の島は？',['南鳥島','沖ノ鳥島','与那国島','択捉島'],'最東端は南鳥島、最南端は沖ノ鳥島（どちらも東京都）です。'],
+[2,'沖ノ鳥島は日本の最東端である。',false,'沖ノ鳥島は最南端。最東端は南鳥島です。'],
+[2,'日本三名園に含まれないのは？',['松島','兼六園','偕楽園','後楽園'],'三名園は兼六園・偕楽園・後楽園。松島は日本三景の一つです。'],
+[2,'日本三景の一つ、天橋立は京都府にある。',true,'京都府宮津市にあります。'],
+[2,'日本三景の一つ、宮島（厳島）がある県は？',['広島県','山口県','宮城県','京都府'],'宮島は広島県廿日市市にあり、厳島神社で知られます。'],
+[2,'日本三景の一つ、松島がある県は？',['宮城県','広島県','京都府','岩手県'],'松島は宮城県の松島湾に浮かぶ島々です。'],
+[2,'讃岐は香川県の旧国名。では「阿波」は現在の何県？',['徳島県','香川県','愛媛県','高知県'],'四国の旧国名は、阿波＝徳島、讃岐＝香川、伊予＝愛媛、土佐＝高知です。'],
+[2,'関門トンネルが結んでいるのは？',['本州と九州','本州と北海道','本州と四国','九州と沖縄'],'山口県下関市と福岡県北九州市を結びます。本州と北海道は青函トンネルです。'],
+[2,'青函トンネルは青森県と北海道を結んでいる。',true,'「青」森と「函」館の頭文字から名づけられました。'],
+[2,'世界で2番目に高い山は？',['K2','エベレスト','カンチェンジュンガ','マッターホルン'],'K2は標高8,611m。1位はエベレストです。'],
+[2,'ブラジルの首都はリオデジャネイロである。',false,'首都はブラジリア。リオデジャネイロはかつての首都です。'],
+[2,'アマゾン川が流れている大陸は？',['南アメリカ大陸','アフリカ大陸','北アメリカ大陸','アジア大陸'],'アマゾン川は流域面積が世界最大の川です。ナイル川はアフリカです。'],
+[2,'カナダの首都は？',['オタワ','トロント','バンクーバー','モントリオール'],'最大の都市はトロント、首都はオタワです。'],
+[2,'南アルプスの正式な名前は？',['赤石山脈','飛騨山脈','木曽山脈','越後山脈'],'北アルプスは飛騨山脈、中央アルプスは木曽山脈です。'],
+[2,'中央アルプスの正式な名前は木曽山脈である。',true,'北＝飛騨、中央＝木曽、南＝赤石と覚えましょう。'],
+[3,'日本で2番目に面積が小さい都道府県は？',['大阪府','香川県','東京都','沖縄県'],'最小は香川県、2番目が大阪府です。'],
+[3,'日本で一番深い湖は琵琶湖である。',false,'一番深いのは田沢湖（423m）。琵琶湖は面積が日本一です。'],
+[3,'日本で2番目に人口が少ない都道府県は？',['島根県','鳥取県','高知県','徳島県'],'最も少ないのは鳥取県、2番目が島根県です。'],
+[3,'赤道が通っている国は？',['エクアドル','エジプト','メキシコ','インド'],'エクアドルはスペイン語で「赤道」という意味です。'],
+[3,'日本の標準時子午線は東経140度である。',false,'東経135度で、兵庫県明石市などを通ります。'],
+[3,'海に面していない内陸県に含まれないのは？',['三重県','滋賀県','奈良県','岐阜県'],'三重県は伊勢湾や熊野灘に面しています。'],
+[3,'埼玉県は海に面していない。',true,'内陸県は栃木・群馬・埼玉・山梨・長野・岐阜・滋賀・奈良の8県です。'],
+[3,'世界で2番目に面積が小さい国はモナコである。',true,'モナコは約2km²。最小はバチカン市国です。'],
+[3,'東京23区で人口が最も多い区は？',['世田谷区','大田区','練馬区','江戸川区'],'人口は世田谷区が最多。面積が最も大きいのは大田区です。'],
+[3,'日付変更線が主に通っている海は？',['太平洋','大西洋','インド洋','北極海'],'おおむね経度180度の線にそって太平洋上に引かれています。'],
+[3,'世界最大の島は？',['グリーンランド','オーストラリア','ニューギニア島','ボルネオ島'],'オーストラリアは大陸として扱われるため、最大の島はグリーンランドです。'],
+[3,'カスピ海の水は、海水と同じくらいの塩分を含んでいる。',false,'塩分はありますが、海水の約3分の1程度です。'],
+[3,'世界で一番長い川とされることが多いのは？',['ナイル川','アマゾン川','長江','ミシシッピ川'],'ナイル川は約6,700km。アマゾン川は流域面積が世界一です。'],
+[3,'日本で一番面積が大きい市町村は？',['高山市','静岡市','浜松市','北見市'],'岐阜県高山市は約2,178km²で、東京都とほぼ同じ広さです。'],
+[3,'与那国島は日本の最南端である。',false,'与那国島は最西端。最南端は沖ノ鳥島です。']
+],
+his:[
+[1,'江戸幕府最後の将軍は？',['徳川慶喜','徳川家康','徳川家光','徳川綱吉'],'15代将軍の徳川慶喜が大政奉還を行いました。'],
+[1,'鎌倉幕府を開いたのは足利尊氏である。',false,'鎌倉幕府は源頼朝。足利尊氏は室町幕府を開きました。'],
+[1,'「源氏物語」の作者は？',['紫式部','清少納言','和泉式部','小野小町'],'清少納言は「枕草子」の作者です。'],
+[1,'銀閣を建てたのは足利義政である。',true,'8代将軍の足利義政が建てました。金閣は3代の義満です。'],
+[1,'徳川家康が幕府を開いた場所は？',['江戸','京都','鎌倉','大坂'],'江戸は現在の東京です。鎌倉幕府は鎌倉、室町幕府は京都に置かれました。'],
+[1,'鎌倉幕府が置かれた鎌倉は、現在の何県？',['神奈川県','静岡県','東京都','千葉県'],'鎌倉は三方を山、一方を海に囲まれた守りやすい土地でした。'],
+[1,'平安京は現在の奈良につくられた都である。',false,'平安京は京都。奈良につくられたのは平城京です。'],
+[1,'710年、奈良に移された都は？',['平城京','平安京','長岡京','難波宮'],'「なんと（710）立派な平城京」の語呂合わせで知られます。'],
+[1,'弥生時代、収穫した米をたくわえた倉庫は？',['高床倉庫','竪穴住居','寝殿造','書院造'],'ネズミや湿気を防ぐため、床を高くしてありました。'],
+[1,'土偶は、古墳のまわりに並べられた焼き物である。',false,'古墳に並べられたのは埴輪。土偶は縄文時代の土製の人形です。'],
+[1,'関ヶ原の戦いで東軍を率いたのは？',['徳川家康','石田三成','豊臣秀頼','毛利輝元'],'西軍の中心は石田三成、総大将は毛利輝元でした。'],
+[1,'本能寺の変で織田信長を討ったのは豊臣秀吉である。',false,'討ったのは明智光秀。秀吉はその後、山崎の戦いで光秀を破りました。'],
+[1,'刀狩を行ったのは？',['豊臣秀吉','織田信長','徳川家康','足利義満'],'1588年、農民から刀や鉄砲を取り上げ、一揆を防ぎました。'],
+[1,'太平洋戦争が始まったのは1941年である。',true,'1941年12月、真珠湾攻撃などで始まりました。'],
+[1,'東海道新幹線が開業した1964年に開かれた大会は？',['東京オリンピック','大阪万博','札幌オリンピック','長野オリンピック'],'大阪万博は1970年、札幌は1972年、長野は1998年です。'],
+[2,'室町幕府の3代将軍は足利尊氏である。',false,'3代将軍は足利義満。尊氏は初代です。'],
+[2,'1575年、織田・徳川軍が鉄砲を効果的に使った戦いは？',['長篠の戦い','関ヶ原の戦い','桶狭間の戦い','壇ノ浦の戦い'],'武田勝頼の騎馬隊を破りました。'],
+[2,'1560年、織田信長が今川義元を破った戦いは？',['桶狭間の戦い','長篠の戦い','川中島の戦い','姉川の戦い'],'少ない兵で大軍を破り、信長の名を広めました。'],
+[2,'大政奉還を行ったのは徳川家康である。',false,'大政奉還は15代の徳川慶喜。家康は初代です。'],
+[2,'1869年の版籍奉還とはどんな改革？',['大名が土地と人民を天皇に返した','藩を廃止して県を置いた','土地に税をかけてお金で納めさせた','身分制度を廃止した'],'藩を廃止して県を置いたのは1871年の廃藩置県です。'],
+[2,'1873年、土地の価格に応じて税をお金で納めさせた改革は？',['地租改正','廃藩置県','版籍奉還','学制'],'それまでの米で納める年貢から、お金で納める方式に変えました。'],
+[2,'「枕草子」の作者は紫式部である。',false,'「枕草子」は清少納言。紫式部は「源氏物語」の作者です。'],
+[2,'第2代内閣総理大臣は？',['黒田清隆','伊藤博文','山県有朋','大隈重信'],'初代は伊藤博文、2代が黒田清隆です。'],
+[2,'1854年に結ばれ、下田と函館を開港した条約は？',['日米和親条約','日米修好通商条約','下関条約','ポーツマス条約'],'1858年の日米修好通商条約では、さらに5港を開きました。'],
+[2,'1853年、ペリーが最初に来航したのは長崎である。',false,'ペリーが来航したのは浦賀（神奈川県）です。'],
+[2,'日本国憲法が公布されたのは1946年11月3日である。',true,'公布は1946年11月3日、施行は1947年5月3日です。'],
+[2,'元寇で、元軍が主に攻めてきた場所は？',['博多湾','大阪湾','東京湾','若狭湾'],'九州北部の博多湾に上陸しようとしました。'],
+[2,'「武士道」を英語で書き、海外に紹介したのは？',['新渡戸稲造','福沢諭吉','内村鑑三','岡倉天心'],'岡倉天心は「茶の本」を英語で書きました。'],
+[2,'894年に遣唐使の廃止を提案したのは？',['菅原道真','小野妹子','阿倍仲麻呂','藤原道長'],'唐の衰えなどを理由に停止を提案しました。'],
+[2,'遣隋使として隋に派遣されたのは小野妹子である。',true,'607年、聖徳太子の時代に派遣されました。'],
+[3,'御成敗式目を制定したのは北条時宗である。',false,'制定したのは北条泰時（1232年）。時宗は元寇のときの執権です。'],
+[3,'大化の改新が始まったのは何年？',['645年','672年','710年','794年'],'672年は壬申の乱、710年は平城京、794年は平安京です。'],
+[3,'壬申の乱に勝利して即位したのは天智天皇である。',false,'勝利したのは大海人皇子（天武天皇）。天智天皇はその兄です。'],
+[3,'承久の乱を起こしたのは後醍醐天皇である。',false,'承久の乱は後鳥羽上皇。後醍醐天皇は建武の新政を行いました。'],
+[3,'1860年、大老・井伊直弼が暗殺された事件は？',['桜田門外の変','坂下門外の変','本能寺の変','禁門の変'],'江戸城の桜田門の外で水戸藩の浪士らに襲われました。'],
+[3,'日米修好通商条約の、日本にとって不平等な内容は？',['領事裁判権を認めたこと','関税自主権を得たこと','鎖国を続けたこと','賠償金を受け取ったこと'],'領事裁判権を認め、関税自主権がないという不平等な条約でした。'],
+[3,'1911年、関税自主権の回復を実現した外務大臣は？',['小村寿太郎','陸奥宗光','大隈重信','井上馨'],'1894年に領事裁判権の撤廃を実現したのは陸奥宗光です。'],
+[3,'1894年、領事裁判権の撤廃を実現した外務大臣は？',['陸奥宗光','小村寿太郎','岩倉具視','井上馨'],'イギリスとの条約改正で実現しました。'],
+[3,'享保の改革を行ったのは8代将軍の徳川吉宗である。',true,'目安箱の設置や公事方御定書の制定などを行いました。'],
+[3,'寛政の改革を行った老中は？',['松平定信','水野忠邦','田沼意次','井伊直弼'],'天保の改革は水野忠邦です。'],
+[3,'天保の改革を行った老中は？',['水野忠邦','松平定信','田沼意次','阿部正弘'],'寛政の改革は松平定信です。'],
+[3,'普通選挙法と同じ1925年に、治安維持法も制定された。',true,'社会運動を取りしまるための法律でした。'],
+[3,'下関条約は日露戦争の講和条約である。',false,'下関条約は日清戦争の講和条約。日露戦争はポーツマス条約です。'],
+[3,'松下村塾で学んだ人物ではないのは？',['坂本龍馬','高杉晋作','伊藤博文','久坂玄瑞'],'坂本龍馬は土佐藩出身で、松下村塾の門下生ではありません。'],
+[3,'適塾を開いたのは緒方洪庵で、福沢諭吉もそこで学んだ。',true,'適塾は大坂にあった蘭学の塾です。'],
+],
+sci:[
+[1,'1気圧のとき、水が沸騰する温度は？',['100℃','90℃','80℃','120℃'],'水が凍り始めるのは0℃です。'],
+[1,'太陽系で2番目に大きい惑星は？',['土星','木星','天王星','地球'],'1位は木星、2位は土星です。'],
+[1,'太陽系で一番大きい惑星は土星である。',false,'一番大きいのは木星。土星は2番目です。'],
+[1,'イルカは魚の仲間である。',false,'イルカはクジラと同じ哺乳類です。'],
+[1,'ペンギンは鳥の仲間である。',true,'空は飛べませんが、くちばしと羽毛をもつ鳥類です。'],
+[1,'クモのあしは何本？',['8本','6本','10本','4本'],'昆虫のあしは6本、クモは8本です。'],
+[1,'カブトムシのあしは8本である。',false,'カブトムシは昆虫なので、あしは6本です。'],
+[1,'酸素を取り入れ、二酸化炭素を出す臓器は？',['肺','心臓','胃','肝臓'],'血液を全身に送り出すのは心臓です。'],
+[1,'植物が葉から水を水蒸気として出すはたらきは？',['蒸散','光合成','呼吸','発酵'],'光合成は、光を使って養分を作るはたらきです。'],
+[1,'地球が自分で1回転（自転）するのに、約1日かかる。',true,'自転は約1日、太陽のまわりを回る公転は約1年です。'],
+[1,'月が地球のまわりを1周するのにかかる期間はおよそ？',['1か月','1日','1年','1週間'],'約27日で1周します。満ち欠けの周期は約29.5日です。'],
+[1,'磁石につくものは？',['鉄のくぎ','アルミ缶','10円玉','ガラスのコップ'],'アルミニウムや銅は金属ですが、磁石にはつきません。'],
+[1,'磁石のS極とN極は引き合う。',true,'違う極は引き合い、同じ極はしりぞけ合います。'],
+[1,'空気中に2番目に多い気体は酸素である。',true,'1番は窒素（約78%）、2番が酸素（約21%）です。'],
+[1,'種子が発芽するために必要な条件に含まれないのは？',['光','水','適当な温度','空気'],'発芽には水・空気・適当な温度が必要です。光は成長に必要です。'],
+[2,'二酸化炭素の化学式は？',['CO₂','H₂O','O₂','CO'],'COは一酸化炭素です。'],
+[2,'食塩（塩化ナトリウム）の化学式はNaClである。',true,'ナトリウム（Na）と塩素（Cl）からできています。'],
+[2,'太陽系で太陽から一番遠い惑星は？',['海王星','天王星','土星','冥王星'],'冥王星は2006年に準惑星に分類されました。'],
+[2,'太陽系で太陽に2番目に近い惑星は金星である。',true,'水星・金星・地球・火星の順に並んでいます。'],
+[2,'電圧の単位は？',['ボルト','アンペア','ワット','ジュール'],'アンペアは電流、ワットは電力の単位です。'],
+[2,'電力の単位はワットである。',true,'電力（W）＝電圧（V）×電流（A）で求められます。'],
+[2,'各地点での揺れの強さを表すのは？',['震度','マグニチュード','ガル','ヘクトパスカル'],'マグニチュードは地震そのものの規模を表します。'],
+[2,'出血したとき、血液を固めて止めるはたらきをするのは？',['血小板','赤血球','白血球','血しょう'],'酸素を運ぶのは赤血球です。'],
+[2,'白血球は、体に入った細菌などから体を守る。',true,'細菌などを取りこんで分解します。'],
+[2,'アルカリ性の水溶液に赤色リトマス紙をつけると何色になる？',['青色','赤色のまま','黄色','白色'],'酸性では青色リトマス紙が赤く、アルカリ性では赤色リトマス紙が青くなります。'],
+[2,'酸性の水溶液は、BTB溶液を青色にする。',false,'BTB溶液は酸性で黄色、中性で緑色、アルカリ性で青色になります。'],
+[2,'てこで、物に力がはたらく点は？',['作用点','支点','力点','重心'],'力を加える点が力点、てこを支える点が支点です。'],
+[2,'石灰水を白くにごらせるのは酸素である。',false,'石灰水を白くにごらせるのは二酸化炭素です。'],
+[2,'水素が燃えると何ができる？',['水','二酸化炭素','酸素','窒素'],'水素と酸素が結びついて水ができます。'],
+[2,'太陽のように、自ら光を出す星を何という？',['恒星','惑星','衛星','すい星'],'地球は惑星、月は衛星です。'],
+[3,'元素記号「F」が表すのは？',['フッ素','鉄','リン','フランシウム'],'鉄はFe、リンはP、フランシウムはFrです。'],
+[3,'元素記号「Au」が表すのは？',['金','銀','アルミニウム','銅'],'銀はAg、アルミニウムはAl、銅はCuです。'],
+[3,'元素記号「Ag」は銀を表す。',true,'ラテン語のargentumに由来します。'],
+[3,'原子番号2の元素はリチウムである。',false,'原子番号2はヘリウム。リチウムは3です。'],
+[3,'メンデルが発見したのは？',['遺伝の法則','進化論','万有引力の法則','質量保存の法則'],'エンドウマメを使った実験から遺伝の規則性を見つけました。'],
+[3,'「種の起源」を著し、進化論で知られるのは？',['ダーウィン','メンデル','ワトソン','パスツール'],'ガラパゴス諸島での観察などをもとに自然選択説をとなえました。'],
+[3,'色の三原色はシアン・マゼンタ・イエローである。',true,'光の三原色（赤・緑・青）とは違うので注意しましょう。'],
+[3,'ヒトの精子や卵にふくまれる染色体は46本である。',false,'精子や卵は23本。体の細胞は46本です。'],
+[3,'光が1年間に進む距離を何という？',['1光年','1天文単位','1パーセク','1光秒'],'1天文単位は地球と太陽の平均距離です。'],
+[3,'地球から太陽までの平均距離はおよそ？',['1億5000万km','38万km','1500万km','15億km'],'約38万kmは地球から月までの距離です。'],
+[3,'地球から月までの距離は、およそ38万kmである。',true,'光なら約1.3秒で届く距離です。'],
+[3,'鉛筆の芯の黒鉛をつくっている元素は？',['炭素','鉛','ケイ素','硫黄'],'名前に「鉛」とつきますが、鉛は含まれていません。'],
+[3,'ペニシリンを発見したのは北里柴三郎である。',false,'ペニシリンはフレミング。北里柴三郎は破傷風の血清療法で知られます。'],
+[3,'水の密度が最も大きくなるのは約何℃？',['4℃','0℃','−4℃','100℃'],'冬の湖では4℃の水が底にたまるため、底まで凍りにくくなります。'],
+[3,'オゾン層がある大気の層は？',['成層圏','対流圏','中間圏','熱圏'],'雲や雨ができるのは対流圏です。']
+],
+lang:[
+[1,'「弘法にも筆の誤り」と意味が近いことわざは？',['河童の川流れ','猫に小判','豚に真珠','花より団子'],'どちらも「名人でも失敗することがある」という意味です。'],
+[1,'「猫に小判」と意味が近いことわざは？',['豚に真珠','猿も木から落ちる','犬も歩けば棒に当たる','石の上にも三年'],'価値の分からない者に貴重なものを与えてもむだ、という意味です。'],
+[1,'「猫に小判」は、とても忙しいことのたとえである。',false,'忙しいのは「猫の手も借りたい」。「猫に小判」は価値が分からないことのたとえです。'],
+[1,'「三人寄れば○○の知恵」。○○に入るのは？',['文殊','仏','千人','百人'],'普通の人でも三人集まって考えれば、よい知恵が出るという意味です。'],
+[1,'「仏の顔も○度」。○に入る数は？',['三','七','百','一'],'どんなに温和な人でも、何度も無礼をされれば怒るという意味です。'],
+[1,'「二階から目薬」は、思うようにいかずもどかしいことのたとえである。',true,'二階から目薬をさしても、うまく目に入らないことから来ています。'],
+[1,'「一期一会」の意味は？',['一生に一度の出会い','一度に二つの利益を得ること','よい点と悪い点があること','進んだり戻ったりすること'],'一度に二つの利益を得るのは「一石二鳥」です。'],
+[1,'「一長一短」は、よいところも悪いところもあるという意味である。',true,'「一進一退」は、進んだり戻ったりすることです。'],
+[1,'「一日」を「ついたち」と読むときの意味は？',['月の最初の日','一日中','ある日','24時間'],'「ついたち」は「月立ち」が変化したものといわれます。'],
+[1,'「明後日」は「あさって」と読む。',true,'「みょうごにち」とも読みます。'],
+[1,'「急いては事を○○○」。○○○に入るのは？',['仕損じる','成し遂げる','始める','忘れる'],'あせると失敗しやすいという意味。「急がば回れ」と似ています。'],
+[1,'「後悔先に○○ず」。○○に入るのは？',['立た','来','出','知ら'],'終わってから悔やんでも取り返しがつかないという意味です。'],
+[1,'「花より団子」は、花見の団子のおいしさをほめる言葉である。',false,'風流より実際の利益をとることのたとえです。'],
+[1,'「残り物には○がある」。○に入るのは？',['福','毒','罪','訳'],'人が取り残したものに、思いがけない良いものがあるという意味です。'],
+[1,'「転んでもただでは起きない」の意味は？',['失敗しても何か利益を得ようとする','何度失敗しても立ち上がる','転ばないよう気をつける','人の助けを借りずに起きる'],'何度も立ち上がるのは「七転び八起き」です。'],
+[2,'役目に対して力量が足りないことを何という？',['力不足','役不足','役得','力量過多'],'「役不足」は、力量に比べて役目が軽すぎることです。'],
+[2,'「役不足」は、力量が足りないという意味である。',false,'本来は「力量に比べて役目が軽すぎる」という意味です。'],
+[2,'「情けは人のためならず」は、甘やかすと相手のためにならないという意味である。',false,'本来は「人に親切にすれば、巡り巡って自分に返ってくる」という意味です。'],
+[2,'「五十歩百歩」と意味が近い四字熟語は？',['大同小異','千差万別','一長一短','大器晩成'],'細かな違いはあっても、ほぼ同じであることです。'],
+[2,'「千差万別」の意味は？',['さまざまな違いがあること','ほとんど違いがないこと','数がとても多いこと','すべて同じであること'],'ほとんど違いがないのは「大同小異」です。'],
+[2,'「温故知新」は、何という書物にある言葉？',['論語','韓非子','史記','孫子'],'孔子とその弟子の言葉をまとめた書物です。'],
+[2,'「矛盾」の故事は「論語」に出てくる。',false,'「矛盾」の故事は「韓非子」に出てきます。'],
+[2,'「相殺」の読みは？',['そうさい','そうさつ','あいさい','そうさ'],'差し引きして、互いに打ち消し合うことです。'],
+[2,'「早急」の本来の読みは？',['さっきゅう','そうきゅう','はやきゅう','そっきゅう'],'「そうきゅう」も広まっていますが、本来は「さっきゅう」です。'],
+[2,'「小春日和」は、春先のぽかぽかした天気のことである。',false,'晩秋から初冬の、春のように暖かい天気のことです。'],
+[2,'「五月晴れ」の本来の意味は？',['梅雨の晴れ間','5月のさわやかな快晴','春の終わりの曇り空','初夏の夕立'],'陰暦5月は今の6月ごろ。本来は梅雨の晴れ間を指しました。'],
+[2,'「気が置けない人」は、油断できない相手のことである。',false,'本来は「遠慮しなくてよい、親しい人」という意味です。'],
+[2,'「扇子」の読みは？',['せんす','おうぎ','うちわ','せんし'],'「扇」一字では「おうぎ」と読みます。'],
+[2,'「為替」は「かわせ」と読む。',true,'「外国為替」などと使います。'],
+[2,'「青二才」の意味は？',['若くて経験の浅い人','顔色の悪い人','二番目に優れた人','才能が二つある人'],'若い魚を指す「青」と、若者を指す「二才」から来ているといわれます。'],
+[3,'「穿った見方」の本来の意味は？',['物事の本質を的確にとらえた見方','疑ってかかる見方','ひねくれた見方','浅い見方'],'「疑ってかかる見方」の意味で使うのは本来の用法ではありません。'],
+[3,'「流れに棹さす」は、流れに逆らうという意味である。',false,'本来は「物事の勢いに乗って進む」という意味です。'],
+[3,'「確信犯」は本来、悪いと知りながら行う犯罪のことである。',false,'本来は、道徳的・政治的な信念から正しいと信じて行う犯罪のことです。'],
+[3,'「議論が煮詰まる」の本来の意味は？',['意見が出尽くして結論が出る段階になる','行き詰まって結論が出ない','議論が白熱する','議論が中断する'],'「行き詰まる」の意味で使うのは本来の用法ではありません。'],
+[3,'「なし崩し」の本来の意味は？',['少しずつ済ませていくこと','なかったことにすること','一度に片づけること','計画を壊すこと'],'借金を少しずつ返すことから来ています。'],
+[3,'「憮然」は本来、腹を立てている様子である。',false,'本来は「失望してぼんやりする様子」です。'],
+[3,'「姑息」は本来、ひきょうという意味である。',false,'本来は「一時しのぎ」という意味です。'],
+[3,'「蹉跌」の読みは？',['さてつ','さしつ','そてつ','さちつ'],'つまずき、失敗することです。'],
+[3,'「進捗」の読みは？',['しんちょく','しんしょう','しんぽ','しんちょう'],'物事がはかどることです。'],
+[3,'「杜撰」の語源とされるのは？',['杜黙という詩人の詩が規則に合わなかったこと','杜甫の作品に誤りが多かったこと','杜という町の書物が粗末だったこと','杜の木で作った筆が書きにくかったこと'],'宋の杜黙の詩が作詩の規則に合わなかった故事に由来します。'],
+[3,'「檄を飛ばす」は本来、元気のない人を激励するという意味である。',false,'本来は「自分の主張を広く知らせ、同意を求める」という意味です。'],
+[3,'「割愛」の本来の意味は？',['惜しいと思いながら手放すこと','不要なものを省くこと','愛情を分け合うこと','時間を区切ること'],'「不要なものを省く」意味で使うのは本来の用法ではありません。'],
+[3,'「天地無用」は「上下どちらでもよい」という意味である。',false,'「上下を逆さまにしてはいけない」という意味です。'],
+[3,'「やおら」の本来の意味は？',['ゆっくりと','急に','こっそりと','勢いよく'],'「おもむろに」と同じく、「急に」の意味で使うのは誤用です。'],
+[3,'「他山の石」は、目上の人の立派な行いを手本にするという意味である。',false,'本来は「他人のつまらない言動も、自分を磨く助けになる」という意味です。']
+],
+misc:[
+[1,'フットサルの1チームの出場人数は？',['5人','11人','6人','7人'],'サッカーは11人、フットサルは5人です。'],
+[1,'サッカーで1チームが試合に出られる人数は9人である。',false,'サッカーは11人。9人で守備をするのは野球です。'],
+[1,'1年で一番昼が短い日は？',['冬至','夏至','春分','秋分'],'冬至は毎年12月22日ごろです。'],
+[1,'夏至は毎年12月ごろである。',false,'夏至は6月21日ごろ。12月22日ごろは冬至です。'],
+[1,'オリンピックの五輪マークに使われている色は？',['黒','紫','白','茶'],'五輪の色は青・黄・黒・緑・赤です。'],
+[1,'端午の節句は何月何日？',['5月5日','3月3日','7月7日','9月9日'],'こどもの日でもあります。'],
+[1,'ひな祭りは5月5日である。',false,'ひな祭りは3月3日。5月5日は端午の節句です。'],
+[1,'ソフトボールで1チームが守備につく人数は？',['9人','11人','10人','6人'],'野球と同じく9人で守ります。'],
+[1,'将棋で、対局の最初に1人が並べる駒は20枚である。',true,'歩は9枚、王将（玉将）は1枚です。'],
+[1,'チェスで、チェックメイトされると負けになる駒は？',['キング','クイーン','ルーク','ナイト'],'将棋の王将にあたる駒です。'],
+[1,'横綱は大相撲の最高位である。',true,'大関はその次の地位です。'],
+[1,'卓球の公式ボールの直径は？',['40mm','30mm','50mm','60mm'],'2000年に38mmから40mmに変わりました。'],
+[1,'七五三は何月何日ごろに祝う？',['11月15日','5月5日','3月3日','7月7日'],'3歳・5歳・7歳の子どもの成長を祝います。'],
+[1,'七夕では、織姫と彦星が天の川をはさんで年に一度会うとされる。',true,'7月7日の夜の伝説です。'],
+[1,'剣道で使う竹でできた刀を何という？',['竹刀','木刀','真剣','薙刀'],'木刀は木でできた刀です。'],
+[2,'「古希」は何歳のお祝い？',['70歳','60歳','77歳','80歳'],'60歳は還暦、77歳は喜寿です。'],
+[2,'「傘寿」は何歳のお祝い？',['80歳','88歳','77歳','90歳'],'「傘」の略字が八十に見えることから。88歳は米寿です。'],
+[2,'還暦は70歳のお祝いである。',false,'還暦は60歳。70歳は古希です。'],
+[2,'テニスで、40－40の同点を何という？',['デュース','ラブ','オール','アドバンテージ'],'デュースの後は2ポイント続けて取ると勝ちです。ラブは0点です。'],
+[2,'バスケットボールで、遠くの線の外から決めたシュートは何点？',['3点','2点','1点','4点'],'フリースローは1点、通常のシュートは2点です。'],
+[2,'バスケットボールのフリースローは1本2点である。',false,'フリースローは1本1点です。'],
+[2,'野球で、相手を一人も出塁させずに勝つことを何という？',['完全試合','ノーヒットノーラン','サイクル安打','完封'],'ノーヒットノーランは、安打と得点を許さないことです。'],
+[2,'ノーヒットノーランは、四球で出塁を許しても安打と得点を許さなければ達成となる。',true,'出塁を一人も許さない場合は完全試合です。'],
+[2,'短歌の基本となる音の数は？',['五・七・五・七・七','五・七・五','七・七・七','五・五・七・七'],'俳句は五・七・五です。'],
+[2,'俳句には季語を入れるのが基本である。',true,'季語を入れない「無季俳句」もあります。'],
+[2,'日本で初めて開かれた冬季オリンピックの開催地は？',['札幌','長野','東京','名古屋'],'1972年の札幌大会。長野は1998年です。'],
+[2,'大相撲の11月場所は福岡で開かれる。',true,'九州場所とも呼ばれます。'],
+[2,'五節句のうち、7月7日は？',['七夕の節句','重陽の節句','上巳の節句','端午の節句'],'9月9日は重陽、3月3日は上巳、5月5日は端午の節句です。'],
+[2,'3月3日の節句は「上巳の節句」である。',true,'桃の節句とも呼ばれます。'],
+[2,'ハーフマラソンの距離は？',['21.0975km','20km','25km','21km'],'フルマラソン（42.195km）のちょうど半分です。'],
+[3,'「卒寿」は何歳のお祝い？',['90歳','99歳','80歳','100歳'],'「卒」の略字が九十に見えることから。99歳は白寿です。'],
+[3,'「米寿」は99歳のお祝いである。',false,'米寿は88歳。99歳は白寿です。'],
+[3,'「白寿」は100歳のお祝いである。',false,'白寿は99歳。「百」から「一」を取ると「白」になります。'],
+[3,'近代オリンピックを提唱したのは？',['クーベルタン','サマランチ','ブランデージ','ロゲ'],'フランスのピエール・ド・クーベルタンが提唱しました。'],
+[3,'近代オリンピック第1回大会はパリで開かれた。',false,'第1回は1896年のアテネ大会。パリは1900年の第2回です。'],
+[3,'7人制ラグビーがオリンピックの正式種目になった最初の大会は？',['リオデジャネイロ2016','ロンドン2012','東京2020','北京2008'],'2016年のリオデジャネイロ大会から採用されました。'],
+[3,'わび茶の祖とされる室町時代の茶人は？',['村田珠光','小堀遠州','古田織部','千宗旦'],'村田珠光が始め、武野紹鴎を経て千利休が大成しました。'],
+[3,'浮世絵「東海道五十三次」の作者は？',['歌川広重','葛飾北斎','喜多川歌麿','東洲斎写楽'],'「富嶽三十六景」は葛飾北斎です。'],
+[3,'「見返り美人図」を描いたのは葛飾北斎である。',false,'「見返り美人図」は菱川師宣の作品です。'],
+[3,'囲碁にはあって、将棋にはないタイトルは？',['天元','名人','王座','棋聖'],'名人・王座・棋聖は囲碁と将棋の両方にあります。'],
+[3,'竜王と名人は、どちらも将棋のタイトルである。',true,'将棋の八大タイトルの中でも、特に格式が高いとされます。'],
+[3,'松尾芭蕉が「奥の細道」の旅に出発した地は？',['江戸','京都','大垣','仙台'],'江戸・深川から旅立ち、大垣（岐阜県）で旅を終えました。'],
+[3,'「春の海 ひねもすのたり のたりかな」は松尾芭蕉の句である。',false,'この句は与謝蕪村の作です。'],
+[3,'テニスの四大大会で、芝のコートで行われるのは？',['ウィンブルドン','全仏オープン','全米オープン','全豪オープン'],'全仏はクレー（赤土）、全米と全豪はハードコートです。'],
+[3,'全仏オープンはクレー（赤土）のコートで行われる。',true,'四大大会で唯一のクレーコートです。']
+]};
+for(const k in ADD2)Q[k].push(...ADD2[k]);
+const ALL=[];
+for(const g of G)Q[g.k].forEach((r,i)=>ALL.push({id:g.k+i,g:g.k,lv:r[0],q:r[1],tf:typeof r[2]==='boolean',a:r[2],ex:r[3]}));
+const LV=['','初級','中級','上級'];
+const gInfo=k=>G.find(g=>g.k===k)||SP.find(g=>g.k===k);
+
+// 級・段位 [名前, ポイント, 正答率%, 上級正解数]
+const R=[['10級',0],['9級',3],['8級',8],['7級',15],['6級',24],['5級',35],['4級',50],['3級',68],['2級',90],['1級',115],
+ ['初段',145,70,10],['二段',180,75,20],['三段',220,80,30],['四段',270,85,45],['五段',330,90,60],['名人',420,92,85]];
+
+// 保存
+const KEY='quizdojo.v1';
+let D;
+function blank(){const g={};G.forEach(x=>g[x.k]={ans:0,cor:0,pts:0,up:0});return{g,wrong:[],seen:{},tick:0,set:{genre:'all',lv:'1',fmt:'all',n:'10',tm:'0',view:'auto'}}}
+try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){D=null}
+if(!D||!D.g){D=blank()}else{const b=blank();G.forEach(x=>{if(!D.g[x.k])D.g[x.k]=b.g[x.k]});D.set=Object.assign(b.set,D.set||{});D.wrong=D.wrong||[];D.seen=D.seen||{};D.tick=D.tick||0}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+
+function total(){const t={ans:0,cor:0,pts:0,up:0};G.forEach(x=>{for(const k in t)t[k]+=D.g[x.k][k]});return t}
+const accOf=s=>s.ans?Math.round(s.cor/s.ans*100):0;
+function rankIdx(s,m=1){let r=0;const a=accOf(s);R.forEach((x,i)=>{if(s.pts>=x[1]*m&&(!x[2]||(a>=x[2]&&s.up>=x[3]*m)))r=i});return r}
+function nextInfo(s,m=1){
+  const i=rankIdx(s,m);if(i>=R.length-1)return{pct:100,txt:'最高位に到達しました'};
+  const n=R[i+1],cur=R[i][1]*m,need=n[1]*m;
+  const pct=Math.max(0,Math.min(100,Math.round((s.pts-cur)/(need-cur)*100)));
+  const parts=[];if(s.pts<need)parts.push(`あと${need-s.pts}pt`);
+  if(n[2]){if(accOf(s)<n[2])parts.push(`正答率${n[2]}%以上`);if(s.up<n[3]*m)parts.push(`上級正解あと${n[3]*m-s.up}問`)}
+  return{pct,txt:`次の「${n[0]}」まで：${parts.join('・')||'条件達成（次の正解で昇格）'}`};
+}
+const isDan=i=>i>=10;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+// 画面切替
+function show(v){
+  ['home','quiz','result','stats'].forEach(x=>$(x).hidden=x!==v);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v||(v!=='stats'&&b.dataset.go==='home')?'true':'false'));
+  if(v==='home')renderHome();if(v==='stats')renderStats();
+  window.scrollTo(0,0);$(v).scrollTop=0;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){stopTimer();show(b.dataset.go)}});
+
+// ホーム
+function poolOf(set){
+  let p=set.genre==='rev'?ALL.filter(q=>D.wrong.includes(q.id)):ALL.filter(q=>set.genre==='all'||q.g===set.genre);
+  if(set.lv!=='0')p=p.filter(q=>q.lv===+set.lv);
+  if(set.fmt!=='all')p=p.filter(q=>(set.fmt==='tf')===q.tf);
+  return p;
+}
+function renderHome(){
+  const t=total(),i=rankIdx(t,4),ni=nextInfo(t,4);
+  $('hSeal').textContent=R[i][0];$('hSeal').className='seal'+(isDan(i)?' dan':'');
+  $('hRank').textContent=`${R[i][0]}（${t.pts}pt・正答率${accOf(t)}%）`;$('hBar').style.width=ni.pct+'%';$('hNext').textContent=ni.txt;
+  $('genres').innerHTML=[...G,...SP].map(g=>{
+    let sub;if(g.k==='all')sub=`${R[i][0]}<i>・${ALL.length}問</i>`;else if(g.k==='rev')sub=`<i>間違えた問題 </i>${D.wrong.length}問`;
+    else{sub=`${R[rankIdx(D.g[g.k])][0]}<i>・正答率${accOf(D.g[g.k])}%</i>`}
+    const nm=g.k==='misc'?'スポーツ<i>・文化</i>':g.n;
+    return `<button class="gc" data-g="${g.k}" aria-pressed="${D.set.genre===g.k}"><span class="k" style="background:${g.c}">${g.s}</span><span><span>${nm}</span><small>${sub}</small></span></button>`}).join('');
+  document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',D.set[s.dataset.k]===b.dataset.v)));
+  const p=poolOf(D.set);
+  const fresh=p.filter(q=>!D.seen[q.id]).length;
+  $('pool').textContent=`この条件の問題：${p.length}問（まだ出ていない問題 ${fresh}問）`+(p.length&&p.length<+D.set.n?`・${p.length}問すべて出題します`:'');
+  $('msg').textContent='';
+}
+$('genres').addEventListener('click',e=>{const b=e.target.closest('.gc');if(!b)return;D.set.genre=b.dataset.g;save();renderHome()});
+document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;D.set[s.dataset.k]=b.dataset.v;save();renderHome()}));
+
+// クイズ
+let S=null,timer=null;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function start(){
+  const p=poolOf(D.set);
+  if(!p.length){$('msg').textContent=D.set.genre==='rev'?'苦手問題はまだありません。ほかのジャンルで稽古しましょう。':'この条件に合う問題がありません。条件を変えてください。';return}
+  // まだ出ていない問題 → 出たのが古い問題 の順に選ぶ（同じ条件の問題を一巡するまで重複なし）
+  const list=shuffle(p).sort((a,b)=>(D.seen[a.id]||0)-(D.seen[b.id]||0)).slice(0,+D.set.n);
+  shuffle(list).forEach(q=>{D.seen[q.id]=++D.tick});save();
+  const qs=list.map(q=>Object.assign({},q,{opts:q.tf?null:shuffle(q.a.map((t,k)=>({t,ok:k===0})))}));
+  const before={tot:rankIdx(total(),4)};G.forEach(g=>before[g.k]=rankIdx(D.g[g.k]));
+  S={list:shuffle(qs),i:0,res:[],done:false,before};
+  show('quiz');renderQ();
+}
+$('start').addEventListener('click',start);
+$('again').addEventListener('click',start);
+function renderQ(){
+  const q=S.list[S.i];S.done=false;
+  const g=gInfo(q.g);
+  $('qG').textContent=g.n;$('qG').style.color=g.c;$('qL').textContent=LV[q.lv];$('qT').textContent=q.tf?'○×':'4択';
+  $('qP').textContent=`${S.i+1} / ${S.list.length}`;
+  $('dots').innerHTML=S.list.map((_,k)=>`<i class="${k<S.i?(S.res[k].ok?'ok':'ng'):k===S.i?'now':''}"></i>`).join('');
+  $('qQ').textContent=q.q;
+  $('qA').innerHTML=q.tf?`<div class="tf"><button class="o" data-v="1" aria-label="まる">○</button><button class="x" data-v="0" aria-label="ばつ">×</button></div>`
+   :`<div class="ch">${q.opts.map((o,k)=>`<button data-v="${k}"><b>${k+1}</b><span>${esc(o.t)}</span></button>`).join('')}</div>`;
+  $('fb').innerHTML='';
+  startTimer();
+}
+$('qA').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!S.done)answer(+b.dataset.v)});
+function startTimer(){
+  stopTimer();const sec=+D.set.tm;$('timer').hidden=!sec;if(!sec)return;
+  const t0=Date.now();$('tbar').style.width='100%';
+  timer=setInterval(()=>{const left=1-(Date.now()-t0)/(sec*1000);$('tbar').style.width=Math.max(0,left*100)+'%';if(left<=0)answer(null)},100);
+}
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function answer(v){
+  if(S.done)return;S.done=true;stopTimer();
+  const q=S.list[S.i];let ok,mine,right;
+  const btns=[...$('qA').querySelectorAll('button')];
+  if(q.tf){ok=v!==null&&(v===1)===q.a;mine=v===null?'時間切れ':(v===1?'○':'×');right=q.a?'○':'×';
+    btns.forEach(b=>{const bv=b.dataset.v==='1';b.disabled=true;if(bv===q.a)b.classList.add('ok');else b.classList.add('dim')})}
+  else{ok=v!==null&&q.opts[v].ok;mine=v===null?'時間切れ':q.opts[v].t;right=q.opts.find(o=>o.ok).t;
+    btns.forEach((b,k)=>{b.disabled=true;if(q.opts[k].ok)b.classList.add('ok');else if(k===v)b.classList.add('ng');else b.classList.add('dim')})}
+  const s=D.g[q.g];s.ans++;
+  if(ok){s.cor++;s.pts+=q.lv;if(q.lv===3)s.up++;D.wrong=D.wrong.filter(x=>x!==q.id)}
+  else if(!D.wrong.includes(q.id))D.wrong.push(q.id);
+  save();
+  S.res.push({q,ok,mine,right});
+  const last=S.i===S.list.length-1;
+  $('fb').innerHTML=`<div class="fb ${ok?'ok':'ng'}"><h3>${ok?'正解！ +'+q.lv+'pt':(v===null?'時間切れ':'不正解')}</h3>${ok?'':`<p>正解は <b>${esc(right)}</b></p>`}<p>${esc(q.ex)}</p></div><button class="next" id="next">${last?'結果を見る':'次の問題へ'}</button>`;
+  $('next').addEventListener('click',next);$('next').focus({preventScroll:true});
+}
+function next(){if(S.i<S.list.length-1){S.i++;renderQ()}else finish()}
+$('quit').addEventListener('click',()=>{stopTimer();show('home')});
+document.addEventListener('keydown',e=>{
+  if($('quiz').hidden||!S||e.metaKey||e.ctrlKey)return;
+  const q=S.list[S.i],k=e.key.toLowerCase();
+  if(S.done){if(k==='enter'&&document.activeElement!==$('next')){e.preventDefault();next()}return}
+  if(q.tf){if(k==='o'||k==='1')answer(1);else if(k==='x'||k==='2')answer(0)}
+  else if(['1','2','3','4'].includes(k))answer(+k-1);
+});
+
+// 結果
+function finish(){
+  const n=S.res.filter(r=>r.ok).length,pts=S.res.reduce((a,r)=>a+(r.ok?r.q.lv:0),0),L=S.res.length;
+  $('rS').innerHTML=`${n}<small>/${L}</small>`;
+  $('rT').textContent=n===L?'全問正解、見事！':n/L>=.7?'よくできました':n/L>=.4?'あと一歩！':'稽古あるのみ';
+  $('rP').textContent=`獲得 ${pts}pt・正答率 ${Math.round(n/L*100)}%`;
+  const ups=[];
+  G.forEach(g=>{const a=S.before[g.k],b=rankIdx(D.g[g.k]);if(b>a)ups.push({n:g.n,r:b,dan:isDan(b)&&!isDan(a)})});
+  const tb=rankIdx(total(),4);if(tb>S.before.tot)ups.unshift({n:'総合',r:tb,dan:isDan(tb)&&!isDan(S.before.tot)});
+  $('rUp').innerHTML=ups.map(u=>`<div><span class="seal${isDan(u.r)?' dan':''}">${R[u.r][0]}</span><span><b style="font-size:19px">${u.n}で${R[u.r][0]}に${isDan(u.r)?(u.dan?'入段':'昇段'):'昇級'}！</b><br><small style="color:var(--sub)">${esc(u.n==='総合'?nextInfo(total(),4).txt:nextInfo(D.g[G.find(g=>g.n===u.n).k]).txt)}</small></span></div>`).join('');
+  $('rL').innerHTML=S.res.map(r=>`<li><span class="m" style="color:${r.ok?'var(--ok)':'var(--ng)'}">${r.ok?'○':'×'}</span><span>${esc(r.q.q)}<small>${gInfo(r.q.g).n}・${LV[r.q.lv]}／あなたの答え：${esc(r.mine)}${r.ok?'':'／正解：'+esc(r.right)}</small></span></li>`).join('');
+  show('result');
+}
+
+// 成績
+function renderStats(){
+  const t=total(),i=rankIdx(t,4),ni=nextInfo(t,4);
+  $('over').innerHTML=`<span class="seal${isDan(i)?' dan':''}">${R[i][0]}</span><div class="info"><small>総合段位</small><h3 style="font-size:30px">${R[i][0]}</h3><div>${t.pts}pt・${t.cor}/${t.ans}問正解・正答率${accOf(t)}%・上級正解${t.up}問</div><div class="bar"><i style="width:${ni.pct}%"></i></div><small>${ni.txt}</small></div>`;
+  $('gl').innerHTML=G.map(g=>{const s=D.g[g.k],r=rankIdx(s),nx=nextInfo(s),a=accOf(s);
+    return `<div class="gr"><span class="k" style="background:${g.c}">${g.s}</span><div><h3>${g.n}</h3><div class="nums"><span>正解 <b>${s.cor}</b>/${s.ans}</span><span>正答率 <b>${a}%</b></span><span><b>${s.pts}</b>pt</span><span>上級正解 <b>${s.up}</b></span></div></div><span class="rk" style="color:${isDan(r)?'var(--shu)':'var(--ai2)'}">${R[r][0]}</span>
+    <div class="acc"><div class="bar"><i style="width:${nx.pct}%;background:${g.c}"></i></div><small>${nx.txt}</small></div></div>`}).join('');
+  $('rtab').innerHTML=`<tr><th>級・段位</th><th>必要ポイント</th><th>正答率</th><th>上級正解</th></tr>`+R.map((x,k)=>`<tr><td style="${isDan(k)?'color:var(--shu);font-weight:700':''}">${x[0]}</td><td>${x[1]}pt</td><td>${x[2]?x[2]+'%以上':'—'}</td><td>${x[3]?x[3]+'問以上':'—'}</td></tr>`).join('');
+}
+$('reset').addEventListener('click',()=>{$('dlg').hidden=false;$('dNo').focus()});
+$('dNo').addEventListener('click',()=>$('dlg').hidden=true);
+$('dOk').addEventListener('click',()=>{const set=D.set;D=blank();D.set=set;save();$('dlg').hidden=true;renderStats()});
+
+// 表示の切り替え（自動・PC・スマホ）
+const mq=window.matchMedia('(max-width:600px)');
+function applyView(){
+  const v=D.set.view||'auto';
+  document.documentElement.dataset.view=v==='auto'?(mq.matches?'sp':'pc'):v;
+  document.querySelectorAll('.view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));
+}
+document.querySelector('.view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;D.set.view=b.dataset.view;save();applyView()});
+try{mq.addEventListener('change',applyView)}catch(e){}
+applyView();
+
+renderHome();
+}
+</script>
+</body>
+</html>
