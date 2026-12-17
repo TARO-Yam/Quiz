@@ -178,6 +178,13 @@ svg.lock{width:12px;height:12px;vertical-align:-1px;margin-right:3px}
 .up div{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px;border:3px solid var(--ki);animation:pop .5s}
 .up .seal{width:70px;height:70px;font-size:18px}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
+.up .congrats{display:block;text-align:center;background:var(--shu);color:#fff;border:0;padding:22px 16px;border-radius:20px;animation:pop .6s}
+.congrats strong{display:block;font-size:clamp(34px,7vw,52px);font-weight:900;line-height:1.1;letter-spacing:.04em}
+.congrats span{display:block;margin-top:6px;font-size:16px;font-weight:700}
+:root[data-view=sp] .up .congrats{padding:12px}
+:root[data-view=sp] .congrats strong{font-size:30px}
+:root[data-view=sp] .congrats span{font-size:13px}
+
 .rlist{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px}
 .rlist li{background:var(--card);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
 .rlist .m{font-weight:900;font-size:20px;line-height:1.2}
@@ -248,7 +255,7 @@ th{color:var(--sub);font-weight:700}
     <div class="gl" id="gl"></div>
   </div>
   <h3 class="sec">級・段位のしくみ</h3>
-  <p class="note">正解するとポイント獲得（初級1・中級2・上級3・超級4）。級はポイントだけで昇級、段位はポイントに加えて正答率と上級以上（上級・超級）の正解数が必要です。総合段位は全ジャンル合計で、ポイントと上級正解数の基準が4倍になります。レベルはジャンルごとに開放され、いまのレベルで10問以上解いて正答率90%以上になると次のレベルに進めます。全ジャンルは、開放がいちばん遅れているジャンルのレベルまでです。</p>
+  <p class="note">正解するとポイント獲得（初級1・中級2・上級3・超級4）。級はポイントだけで昇級、段位はポイントに加えて正答率と上級以上（上級・超級）の正解数が必要です。総合段位は全ジャンル合計で、ポイントと上級正解数の基準が4倍になります。レベルはジャンルごとに開放され、いまのレベルで20問以上正解し、正答率80%以上になると次のレベルに進めます。全ジャンルは、開放がいちばん遅れているジャンルのレベルまでです。</p>
   <div class="scroll" style="margin-top:12px"><table id="rtab"></table></div>
   <button class="reset" id="reset">成績をリセット</button>
 </div></main>
@@ -1590,8 +1597,8 @@ function show(v){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){stopTimer();show(b.dataset.go)}});
 
 // ホーム
-// レベル開放：そのレベルで10問以上解き、正答率90%以上で次のレベルが開く
-const MINQ=10,RATE=90;
+// レベル開放：そのレベルで20問以上正解し、正答率80%以上で次のレベルが開く
+const MINQ=20,RATE=80;
 const openOf=k=>D.g[k].open||1;
 function maxLv(genre){
   if(genre==='all')return Math.min(...G.map(g=>openOf(g.k)));
@@ -1599,7 +1606,7 @@ function maxLv(genre){
   return openOf(genre);
 }
 const lvAcc=(k,l)=>{const v=D.g[k].lv[l];return v.a?Math.round(v.c/v.a*100):0};
-function checkOpen(k){const g=D.g[k];while(g.open<4){const v=g.lv[g.open];if(v.a>=MINQ&&v.c/v.a*100>=RATE)g.open++;else break}}
+function checkOpen(k){const g=D.g[k];while(g.open<4){const v=g.lv[g.open];if(v.c>=MINQ&&v.c/v.a*100>=RATE)g.open++;else break}}
 const LOCK='<svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/></svg>';
 function lvInfoText(){
   const gk=D.set.genre;
@@ -1609,7 +1616,7 @@ function lvInfoText(){
     return `全ジャンルは、いちばん低い「${low}」に合わせて${LV[m]}までです。`}
   const o=openOf(gk);if(o>=4)return `${gInfo(gk).n}は超級まで開放済みです。`;
   const v=D.g[gk].lv[o];
-  return `${LV[o+1]}の開放：${LV[o]}で${MINQ}問以上・正答率${RATE}%以上（いま${v.a}問・${lvAcc(gk,o)}%）`;
+  return `${LV[o+1]}の開放：${LV[o]}で正解${MINQ}問以上・正答率${RATE}%以上（いま正解${v.c}問・${lvAcc(gk,o)}%）`;
 }
 function poolOf(set){
   let p=set.genre==='rev'?ALL.filter(q=>D.wrong.includes(q.id)):ALL.filter(q=>set.genre==='all'||q.g===set.genre);
@@ -1651,7 +1658,7 @@ function start(){
   shuffle(list).forEach(q=>{D.seen[q.id]=++D.tick});save();
   const qs=list.map(q=>Object.assign({},q,{opts:q.tf?null:shuffle(q.a.map((t,k)=>({t,ok:k===0})))}));
   const before={tot:rankIdx(total(),4),open:{}};G.forEach(g=>{before[g.k]=rankIdx(D.g[g.k]);before.open[g.k]=openOf(g.k)});
-  S={list:shuffle(qs),i:0,res:[],done:false,before};
+  S={lv:D.set.lv,list:shuffle(qs),i:0,res:[],done:false,before};
   show('quiz');renderQ();
 }
 $('start').addEventListener('click',start);
@@ -1706,13 +1713,14 @@ document.addEventListener('keydown',e=>{
 function finish(){
   const n=S.res.filter(r=>r.ok).length,pts=S.res.reduce((a,r)=>a+(r.ok?r.q.lv:0),0),L=S.res.length;
   $('rS').innerHTML=`${n}<small>/${L}</small>`;
-  $('rT').textContent=n===L?'全問正解、見事！':n/L>=.7?'よくできました':n/L>=.4?'あと一歩！':'稽古あるのみ';
+  $('rT').textContent=S.lv==='4'&&n===L?'超級 全問正解！':n===L?'全問正解、見事！':n/L>=.7?'よくできました':n/L>=.4?'あと一歩！':'稽古あるのみ';
   $('rP').textContent=`獲得 ${pts}pt・正答率 ${Math.round(n/L*100)}%`;
   const ups=[];
   G.forEach(g=>{const a=S.before[g.k],b=rankIdx(D.g[g.k]);if(b>a)ups.push({n:g.n,r:b,dan:isDan(b)&&!isDan(a)})});
   const tb=rankIdx(total(),4);if(tb>S.before.tot)ups.unshift({n:'総合',r:tb,dan:isDan(tb)&&!isDan(S.before.tot)});
-  const opened=G.filter(g=>openOf(g.k)>S.before.open[g.k]).map(g=>`<div><span class="seal dan">${LV[openOf(g.k)]}</span><span><b style="font-size:19px">${g.n}の${LV[openOf(g.k)]}が開放されました！</b><br><small style="color:var(--sub)">${LV[openOf(g.k)-1]}で正答率${RATE}%以上を達成</small></span></div>`).join('');
-  $('rUp').innerHTML=opened+ups.map(u=>`<div><span class="seal${isDan(u.r)?' dan':''}">${R[u.r][0]}</span><span><b style="font-size:19px">${u.n}で${R[u.r][0]}に${isDan(u.r)?(u.dan?'入段':'昇段'):'昇級'}！</b><br><small style="color:var(--sub)">${esc(u.n==='総合'?nextInfo(total(),4).txt:nextInfo(D.g[G.find(g=>g.n===u.n).k]).txt)}</small></span></div>`).join('');
+  const opened=G.filter(g=>openOf(g.k)>S.before.open[g.k]).map(g=>`<div><span class="seal dan">${LV[openOf(g.k)]}</span><span><b style="font-size:19px">${g.n}の${LV[openOf(g.k)]}が開放されました！</b><br><small style="color:var(--sub)">${LV[openOf(g.k)-1]}で正解${MINQ}問以上・正答率${RATE}%以上を達成</small></span></div>`).join('');
+  const perfect=S.lv==='4'&&n===L&&L>0;
+  $('rUp').innerHTML=(perfect?`<div class="congrats"><strong>おめでとう！</strong><span>超級${L}問を全問正解しました。見事な腕前です！</span></div>`:'')+opened+ups.map(u=>`<div><span class="seal${isDan(u.r)?' dan':''}">${R[u.r][0]}</span><span><b style="font-size:19px">${u.n}で${R[u.r][0]}に${isDan(u.r)?(u.dan?'入段':'昇段'):'昇級'}！</b><br><small style="color:var(--sub)">${esc(u.n==='総合'?nextInfo(total(),4).txt:nextInfo(D.g[G.find(g=>g.n===u.n).k]).txt)}</small></span></div>`).join('');
   $('rL').innerHTML=S.res.map(r=>`<li><span class="m" style="color:${r.ok?'var(--ok)':'var(--ng)'}">${r.ok?'○':'×'}</span><span>${esc(r.q.q)}<small>${gInfo(r.q.g).n}・${LV[r.q.lv]}／あなたの答え：${esc(r.mine)}${r.ok?'':'／正解：'+esc(r.right)}</small></span></li>`).join('');
   show('result');
 }
@@ -1748,7 +1756,7 @@ function renderStats(){
   drawRadar();
   $('gl').innerHTML=G.map(g=>{const s=D.g[g.k],r=rankIdx(s),nx=nextInfo(s),a=accOf(s);
     return `<div class="gr"><span class="k" style="background:${g.c}">${g.s}</span><div><h3>${g.n}</h3><div class="nums"><span>正解 <b>${s.cor}</b>/${s.ans}</span><span>正答率 <b>${a}%</b></span><span><b>${s.pts}</b>pt</span><span>上級以上正解 <b>${s.up}</b></span></div></div><span class="rk" style="color:${isDan(r)?'var(--shu)':'var(--ai2)'}">${R[r][0]}</span>
-    <div class="lvs">${[1,2,3,4].map(l=>{const v=s.lv[l],op=l<=openOf(g.k),pass=v.a>=MINQ&&v.c/v.a*100>=RATE;return `<span class="${op?(pass?'pass':''):'lk'}">${op?'':LOCK}${LV[l]} ${op?(v.a?lvAcc(g.k,l)+'%':'—'):'未開放'}<small>${op&&v.a?v.a+'問':''}</small></span>`}).join('')}</div>
+    <div class="lvs">${[1,2,3,4].map(l=>{const v=s.lv[l],op=l<=openOf(g.k),pass=v.c>=MINQ&&v.c/v.a*100>=RATE;return `<span class="${op?(pass?'pass':''):'lk'}">${op?'':LOCK}${LV[l]} ${op?(v.a?lvAcc(g.k,l)+'%':'—'):'未開放'}<small>${op&&v.a?v.a+'問':''}</small></span>`}).join('')}</div>
     <div class="acc"><div class="bar"><i style="width:${nx.pct}%;background:${g.c}"></i></div><small>${nx.txt}</small></div></div>`}).join('');
   $('rtab').innerHTML=`<tr><th>級・段位</th><th>必要ポイント</th><th>正答率</th><th>上級以上の正解</th></tr>`+R.map((x,k)=>`<tr><td style="${isDan(k)?'color:var(--shu);font-weight:700':''}">${x[0]}</td><td>${x[1]}pt</td><td>${x[2]?x[2]+'%以上':'—'}</td><td>${x[3]?x[3]+'問以上':'—'}</td></tr>`).join('');
 }
